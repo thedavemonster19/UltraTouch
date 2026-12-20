@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Rubik:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=6beddabc67">
+<link rel="stylesheet" href="css/style.css?v=3a2223d6fd">
 </head>
 <body>
 <div id="app">
@@ -28,7 +28,7 @@
     <section class="brand">
       <p class="eyebrow">Bar-top classics · pocket edition</p>
       <h1 class="marquee">Ultra<span>Touch</span></h1>
-      <p class="lede">Four bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
+      <p class="lede">Five bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
       <div class="brand-actions">
         <button id="btn-fullscreen" class="chip" type="button" hidden>Full screen</button>
         <button id="btn-sound" class="chip" type="button" aria-pressed="true">Sound on</button>
@@ -144,6 +144,27 @@
           </div>
         </div>
       </article>
+      <article class="tile tile-rocket">
+        <svg class="art" viewBox="0 0 220 120" aria-hidden="true">
+          <rect width="220" height="120" fill="#13524a"/>
+          <ellipse cx="110" cy="70" rx="96" ry="44" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
+          <g transform="translate(28 40) rotate(-12)"><rect width="40" height="56" rx="5" fill="#fff"/><text x="6" y="17" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#16202e">2</text><text x="20" y="44" font-size="20" text-anchor="middle" fill="#16202e">♠</text></g>
+          <g transform="translate(56 34)"><rect width="40" height="56" rx="5" fill="#fff"/><text x="6" y="17" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#d8263a">2</text><text x="20" y="44" font-size="20" text-anchor="middle" fill="#d8263a">♥</text></g>
+          <g transform="translate(150 54) rotate(-35)"><path d="M0 -26 Q 13 -8 10 16 L -10 16 Q -13 -8 0 -26Z" fill="#f3eee3"/><path d="M-10 8 L-18 20 L-10 16Z M10 8 L18 20 L10 16Z" fill="#e2412f"/><circle cy="-6" r="5" fill="#58b4ff"/><path d="M-6 16 L0 32 L6 16Z" fill="#ff7a2e"/></g>
+          <text x="172" y="30" font-family="Bungee, sans-serif" font-size="22" fill="#ffb627" stroke="#13524a" stroke-width="1">×4</text>
+          <g fill="#e2672f" stroke="#fff" stroke-width="1"><rect x="114" y="92" width="16" height="22" rx="2"/><rect x="120" y="90" width="16" height="22" rx="2"/><rect x="190" y="84" width="16" height="22" rx="2"/></g>
+        </svg>
+        <div class="tile-body">
+          <h2>Rocket Twos</h2>
+          <p>Three-player climbing card game: 2s are high, poker hands beat poker hands. Full houses, triples, AA and 22 launch the rocket ×2; quads and royals ×4.</p>
+          <div class="players"><span class="label">Online with friends or vs bots · 10 games</span></div>
+          <p class="champ" id="champ-rocket2" hidden><span class="champ-tag">#1</span> <b class="champ-name"></b> <span class="champ-score"></span></p>
+          <div class="tile-foot">
+            <span class="best">Your best <b id="best-rocket2">—</b></span>
+            <button type="button" class="play" data-game="rocket2">Play</button>
+          </div>
+        </div>
+      </article>
     </section>
     </div>
   </main>
@@ -161,13 +182,15 @@
   </div>
 
 </div>
-<script src="js/core.js?v=6beddabc67"></script>
-<script src="js/swish.js?v=6beddabc67"></script>
-<script src="js/pairoff.js?v=6beddabc67"></script>
-<script src="js/fizz21.js?v=6beddabc67"></script>
-<script src="js/streak21.js?v=6beddabc67"></script>
-<script src="js/leaderboard-config.js?v=6beddabc67"></script>
-<script src="js/leaderboard.js?v=6beddabc67"></script>
-<script src="js/app.js?v=6beddabc67"></script>
+<script src="js/core.js?v=3a2223d6fd"></script>
+<script src="js/swish.js?v=3a2223d6fd"></script>
+<script src="js/pairoff.js?v=3a2223d6fd"></script>
+<script src="js/fizz21.js?v=3a2223d6fd"></script>
+<script src="js/streak21.js?v=3a2223d6fd"></script>
+<script src="js/rocket2-rules.js?v=3a2223d6fd"></script>
+<script src="js/rocket2.js?v=3a2223d6fd"></script>
+<script src="js/leaderboard-config.js?v=3a2223d6fd"></script>
+<script src="js/leaderboard.js?v=3a2223d6fd"></script>
+<script src="js/app.js?v=3a2223d6fd"></script>
 </body>
 </html>

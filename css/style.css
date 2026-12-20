@@ -178,6 +178,20 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-streak .play { background: #ff4fa0; color: #fff; box-shadow: 0 4px 0 #b02a6c; }
 .tile-streak .champ-score { color: #ff4fa0; }
 .tile-streak .champ-tag { background: #ff4fa0; color: #fff; }
+.tile-rocket { box-shadow: 0 0 0 1px rgba(88, 180, 255, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
+.tile-rocket h2 { color: #58b4ff; }
+.tile-rocket .play { background: #58b4ff; color: #0a2b2f; box-shadow: 0 4px 0 #2f7bbd; }
+.tile-rocket .champ-score { color: #58b4ff; }
+.tile-rocket .champ-tag { background: #58b4ff; }
+.r2-lobby { display: flex; flex-direction: column; gap: 10px; }
+.r2-lobby input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--text); width: 100%; box-sizing: border-box; }
+.r2-row { display: flex; gap: 8px; align-items: center; }
+.r2-row > * { flex: 1; }
+.r2-code { font-family: var(--font-display); font-size: 44px; letter-spacing: .18em; color: #58b4ff; text-align: center; margin: 4px 0; }
+.r2-seats { display: flex; flex-direction: column; gap: 4px; font-weight: 800; }
+.r2-seats span { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.r2-lobby button { font: inherit; font-weight: 800; padding: 10px 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: var(--text); }
+.r2-lobby button.hot { background: #58b4ff; color: #0a2b2f; }
 .lb-board.streak h3 { color: #ff4fa0; }
 .lb-board.fizz h3 { color: var(--coral); }
 .play:active { transform: translateY(3px); box-shadow: none; }
@@ -279,6 +293,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .tile p { font-size: 12px; }
   .tile-body { gap: 6px; padding: 10px 12px 12px; }
   .art { max-height: 28vh; }
+}
+/* five games: three across on landscape/wide screens so the menu still fits on one screen */
+@media (min-width: 641px) {
+  .tiles { grid-template-columns: repeat(3, 1fr); }
 }
 /* narrow (portrait or small windows) — stack, scrollable */
 @media (max-width: 640px) {

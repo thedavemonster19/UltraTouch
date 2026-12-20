@@ -192,6 +192,20 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-streak .play { background: #ff4fa0; color: #fff; box-shadow: 0 4px 0 #b02a6c; }
 .tile-streak .champ-score { color: #ff4fa0; }
 .tile-streak .champ-tag { background: #ff4fa0; color: #fff; }
+.tile-rocket { box-shadow: 0 0 0 1px rgba(88, 180, 255, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
+.tile-rocket h2 { color: #58b4ff; }
+.tile-rocket .play { background: #58b4ff; color: #0a2b2f; box-shadow: 0 4px 0 #2f7bbd; }
+.tile-rocket .champ-score { color: #58b4ff; }
+.tile-rocket .champ-tag { background: #58b4ff; }
+.r2-lobby { display: flex; flex-direction: column; gap: 10px; }
+.r2-lobby input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--text); width: 100%; box-sizing: border-box; }
+.r2-row { display: flex; gap: 8px; align-items: center; }
+.r2-row > * { flex: 1; }
+.r2-code { font-family: var(--font-display); font-size: 44px; letter-spacing: .18em; color: #58b4ff; text-align: center; margin: 4px 0; }
+.r2-seats { display: flex; flex-direction: column; gap: 4px; font-weight: 800; }
+.r2-seats span { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.r2-lobby button { font: inherit; font-weight: 800; padding: 10px 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: var(--text); }
+.r2-lobby button.hot { background: #58b4ff; color: #0a2b2f; }
 .lb-board.streak h3 { color: #ff4fa0; }
 .lb-board.fizz h3 { color: var(--coral); }
 .play:active { transform: translateY(3px); box-shadow: none; }
@@ -294,6 +308,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .tile-body { gap: 6px; padding: 10px 12px 12px; }
   .art { max-height: 28vh; }
 }
+/* five games: three across on landscape/wide screens so the menu still fits on one screen */
+@media (min-width: 641px) {
+  .tiles { grid-template-columns: repeat(3, 1fr); }
+}
 /* narrow (portrait or small windows) — stack, scrollable */
 @media (max-width: 640px) {
   #hub { align-items: center; }
@@ -316,7 +334,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     <section class="brand">
       <p class="eyebrow">Bar-top classics · pocket edition</p>
       <h1 class="marquee">Ultra<span>Touch</span></h1>
-      <p class="lede">Four bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
+      <p class="lede">Five bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
       <div class="brand-actions">
         <button id="btn-fullscreen" class="chip" type="button" hidden>Full screen</button>
         <button id="btn-sound" class="chip" type="button" aria-pressed="true">Sound on</button>
@@ -429,6 +447,27 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
           <div class="tile-foot">
             <span class="best">Your best <b id="best-streak21">—</b></span>
             <button type="button" class="play" data-game="streak21">Play</button>
+          </div>
+        </div>
+      </article>
+      <article class="tile tile-rocket">
+        <svg class="art" viewBox="0 0 220 120" aria-hidden="true">
+          <rect width="220" height="120" fill="#13524a"/>
+          <ellipse cx="110" cy="70" rx="96" ry="44" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>
+          <g transform="translate(28 40) rotate(-12)"><rect width="40" height="56" rx="5" fill="#fff"/><text x="6" y="17" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#16202e">2</text><text x="20" y="44" font-size="20" text-anchor="middle" fill="#16202e">♠</text></g>
+          <g transform="translate(56 34)"><rect width="40" height="56" rx="5" fill="#fff"/><text x="6" y="17" font-family="Rubik, sans-serif" font-weight="800" font-size="14" fill="#d8263a">2</text><text x="20" y="44" font-size="20" text-anchor="middle" fill="#d8263a">♥</text></g>
+          <g transform="translate(150 54) rotate(-35)"><path d="M0 -26 Q 13 -8 10 16 L -10 16 Q -13 -8 0 -26Z" fill="#f3eee3"/><path d="M-10 8 L-18 20 L-10 16Z M10 8 L18 20 L10 16Z" fill="#e2412f"/><circle cy="-6" r="5" fill="#58b4ff"/><path d="M-6 16 L0 32 L6 16Z" fill="#ff7a2e"/></g>
+          <text x="172" y="30" font-family="Bungee, sans-serif" font-size="22" fill="#ffb627" stroke="#13524a" stroke-width="1">×4</text>
+          <g fill="#e2672f" stroke="#fff" stroke-width="1"><rect x="114" y="92" width="16" height="22" rx="2"/><rect x="120" y="90" width="16" height="22" rx="2"/><rect x="190" y="84" width="16" height="22" rx="2"/></g>
+        </svg>
+        <div class="tile-body">
+          <h2>Rocket Twos</h2>
+          <p>Three-player climbing card game: 2s are high, poker hands beat poker hands. Full houses, triples, AA and 22 launch the rocket ×2; quads and royals ×4.</p>
+          <div class="players"><span class="label">Online with friends or vs bots · 10 games</span></div>
+          <p class="champ" id="champ-rocket2" hidden><span class="champ-tag">#1</span> <b class="champ-name"></b> <span class="champ-score"></span></p>
+          <div class="tile-foot">
+            <span class="best">Your best <b id="best-rocket2">—</b></span>
+            <button type="button" class="play" data-game="rocket2">Play</button>
           </div>
         </div>
       </article>
@@ -3315,7 +3354,931 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   UT.Streak21.total = total;
 })();
 </script>
-<script src="js/leaderboard-config.js"></script>
+<script>
+/* Rocket Twos rules engine: Big Two with poker hands for three players, plus the rocket multiplier.
+ * Pure logic, no drawing; runs on the host (or solo device). Cards are numbers 0-51:
+ * rank = floor(id / 4) with 0 = 3 … 11 = A, 12 = 2 (2 is high); suit = id % 4 with ♦ < ♣ < ♥ < ♠. */
+(function (root) {
+  'use strict';
+
+  const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+  const SUITS = ['♦', '♣', '♥', '♠'];
+  const rank = (c) => Math.floor(c / 4);
+  const suit = (c) => c % 4;
+  const label = (c) => RANKS[rank(c)] + SUITS[suit(c)];
+
+  /* five-card classes, low to high */
+  const FIVE = { straight: 1, flush: 2, fullhouse: 3, quads: 4, straightflush: 5 };
+  const NAMES = {
+    single: 'Single', pair: 'Pair', triple: 'Triple', straight: 'Straight', flush: 'Flush',
+    fullhouse: 'Full House', quads: 'Four of a Kind', straightflush: 'Straight Flush', royal: 'Royal Flush',
+  };
+
+  function counts(cards) {
+    const m = new Map();
+    cards.forEach((c) => m.set(rank(c), (m.get(rank(c)) || 0) + 1));
+    return m;
+  }
+
+  /* what a set of cards is, or null if it isn't a legal hand.
+   * key orders hands of the same size: higher key beats lower key. */
+  function classify(cards) {
+    const cs = cards.slice().sort((a, b) => a - b);
+    const n = cs.length;
+    if (n === 1) return { type: 'single', size: 1, key: cs[0], cards: cs };
+    if (n === 2) return rank(cs[0]) === rank(cs[1]) ? { type: 'pair', size: 2, key: cs[1], cards: cs } : null;
+    if (n === 3) return rank(cs[0]) === rank(cs[2]) ? { type: 'triple', size: 3, key: rank(cs[0]), cards: cs } : null;
+    if (n !== 5) return null;
+    const m = counts(cs);
+    const flush = cs.every((c) => suit(c) === suit(cs[0]));
+    const ranks = cs.map(rank);
+    /* straights run 3…A; the 2 can't be part of one */
+    const straight = m.size === 5 && ranks[4] - ranks[0] === 4 && ranks[4] <= 11;
+    const top = cs[4];
+    if (straight && flush) return { type: rank(top) === 11 ? 'royal' : 'straightflush', size: 5, key: FIVE.straightflush * 100 + top, cards: cs };
+    const groups = [...m.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+    if (groups[0][1] === 4) return { type: 'quads', size: 5, key: FIVE.quads * 100 + groups[0][0], cards: cs };
+    if (groups[0][1] === 3 && groups[1][1] === 2) return { type: 'fullhouse', size: 5, key: FIVE.fullhouse * 100 + groups[0][0], cards: cs };
+    if (flush) return { type: 'flush', size: 5, key: FIVE.flush * 100 + top, cards: cs };
+    if (straight) return { type: 'straight', size: 5, key: FIVE.straight * 100 + top, cards: cs };
+    return null;
+  }
+
+  /* does hand a beat hand b (the one on the table)? */
+  function beats(a, b) {
+    if (!a) return false;
+    if (!b) return true;
+    if (a.size !== b.size) return false;
+    if (a.size < 5 && a.type !== b.type) return false;
+    return a.key > b.key;
+  }
+
+  /* rocket multiplier a play adds (per players who know the app): full house, AA, 22 and any triple double it;
+   * four of a kind and a royal flush quadruple it. Other straight flushes double it (our call). */
+  function rocketOf(h) {
+    if (!h) return 1;
+    if (h.type === 'quads' || h.type === 'royal') return 4;
+    if (h.type === 'fullhouse' || h.type === 'triple' || h.type === 'straightflush') return 2;
+    if (h.type === 'pair' && rank(h.cards[0]) >= 11) return 2; /* AA or 22 */
+    return 1;
+  }
+  const ROCKET_CAP = 2048;
+
+  function shuffledDeck(rand) {
+    const d = [];
+    for (let i = 0; i < 52; i++) d.push(i);
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  }
+
+  /* every legal hand in a set of cards (used by bots and hints); 5-card search is ~6k combos at most */
+  function allHands(hand) {
+    const cs = hand.slice().sort((a, b) => a - b);
+    const out = [];
+    cs.forEach((c) => out.push(classify([c])));
+    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
+      if (rank(cs[i]) === rank(cs[j])) out.push(classify([cs[i], cs[j]]));
+      for (let k = j + 1; k < cs.length && rank(cs[i]) === rank(cs[j]); k++) if (rank(cs[k]) === rank(cs[i])) out.push(classify([cs[i], cs[j], cs[k]]));
+    }
+    const n = cs.length;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let d = c + 1; d < n; d++) for (let e = d + 1; e < n; e++) {
+      const h = classify([cs[a], cs[b], cs[c], cs[d], cs[e]]);
+      if (h) out.push(h);
+    }
+    return out;
+  }
+
+  /* pairwise settlement from cards left: everyone settles the difference in cards held with everyone else
+   * (matches the app's results screens: 0/3/8 cards -> +11/+2/-13) */
+  function settle(cardsLeft) {
+    return cardsLeft.map((mine, i) => cardsLeft.reduce((s, theirs, j) => (j === i ? s : s + (theirs - mine)), 0));
+  }
+
+  root.R2 = { RANKS, SUITS, NAMES, rank, suit, label, classify, beats, rocketOf, ROCKET_CAP, shuffledDeck, allHands, settle };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Rocket Twos — Big Two with poker hands for three players, online with friends or against computer players.
+ * Scoring follows the app players know (measured from their recordings): 1 point per card left, settled between every
+ * pair of players, times the rocket multiplier, times the table bet. Full houses, triples, AA and 22 double the
+ * rocket; four of a kind and royal flushes quadruple it. A match is 10 games. No paid boosts.
+ * Name, art and look are our own. Networking: the host's phone runs the game; friends join by room code over
+ * WebRTC (PeerJS's free broker for the handshake, no database). Empty or dropped seats are computer players. */
+(function () {
+  'use strict';
+  const UT = window.UT;
+  const R = window.R2;
+  const C = UT.col;
+  const D = UT.draw;
+
+  const SEATS = 3;
+  const HAND = 17;
+  const MATCH_GAMES = 10;
+  const BASE_BET = 100;
+  const TURN_TIME = 30;
+  const BOT_NAMES = ['Rita Bot', 'Chip Bot', 'Ace Bot', 'Duke Bot'];
+  const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  const ROOM_PREFIX = 'ultratouch-r2-';
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+
+  /* ======================= game engine (runs on the host / solo device) ======================= */
+  class Engine {
+    /* seats: [{ name, kind: 'local' | 'remote' | 'bot', conn? }] */
+    constructor(seats, onChange) {
+      this.seats = seats.map((s) => Object.assign({ total: 0 }, s));
+      this.onChange = onChange || (() => {});
+      this.matchId = Math.random().toString(36).slice(2, 8);
+      this.gameNo = 0;
+      this.lastWinner = null;
+      this.timer = setInterval(() => this.tick(), 200);
+      this.deal();
+    }
+
+    destroy() { clearInterval(this.timer); }
+
+    deal() {
+      this.gameNo++;
+      const deck = R.shuffledDeck(Math.random);
+      this.hands = [];
+      for (let i = 0; i < SEATS; i++) this.hands.push(deck.slice(i * HAND, (i + 1) * HAND).sort((a, b) => a - b));
+      /* 52 cards, 3 hands of 17: one card sits out each game */
+      if (this.lastWinner == null) {
+        let low = 99;
+        this.hands.forEach((h, i) => { if (h[0] < low) { low = h[0]; this.turn = i; } });
+        this.mustInclude = low;
+      } else {
+        this.turn = this.lastWinner;
+        this.mustInclude = null;
+      }
+      this.table = null;
+      this.lastAction = [null, null, null];
+      this.rocket = 1;
+      this.phase = 'play';
+      this.results = null;
+      this.ready = new Set();
+      this.startTurn();
+      this.changed();
+    }
+
+    startTurn() {
+      this.deadline = Date.now() + TURN_TIME * 1000;
+      this.botAt = Date.now() + 700 + Math.random() * 900;
+    }
+
+    changed() { this.onChange(this); }
+
+    /* returns null when accepted, or a reason */
+    act(seat, a) {
+      if (a.type === 'ready') return this.markReady(seat);
+      if (this.phase !== 'play') return 'Not now';
+      if (seat !== this.turn) return 'Not your turn';
+      if (a.type === 'pass') {
+        if (!this.table) return 'You lead: play something';
+        this.lastAction[seat] = 'pass';
+        this.advance();
+        this.changed();
+        return null;
+      }
+      const cards = (a.cards || []).map(Number);
+      const hand = this.hands[seat];
+      if (!cards.length || !cards.every((c) => hand.includes(c)) || new Set(cards).size !== cards.length) return 'Pick cards from your hand';
+      const h = R.classify(cards);
+      if (!h) return 'That isn\'t a hand';
+      if (this.mustInclude != null && !cards.includes(this.mustInclude)) return 'First play must include ' + R.label(this.mustInclude);
+      if (this.table && !R.beats(h, this.table.h)) return this.table.h.size !== h.size ? 'Play ' + this.table.h.size + ' card' + (this.table.h.size > 1 ? 's' : '') : 'Doesn\'t beat the table';
+      this.hands[seat] = hand.filter((c) => !cards.includes(c));
+      const boost = R.rocketOf(h);
+      this.rocket = Math.min(R.ROCKET_CAP, this.rocket * boost);
+      this.table = { h, seat, boost };
+      this.mustInclude = null;
+      this.lastAction = this.lastAction.map((x, i) => (i === seat ? 'play' : x === 'pass' ? null : x));
+      this.lastAction[seat] = 'play';
+      this.playStamp = Date.now();
+      if (!this.hands[seat].length) this.endGame(seat);
+      else this.advance();
+      this.changed();
+      return null;
+    }
+
+    advance() {
+      this.turn = (this.turn + 1) % SEATS;
+      /* everyone else passed: the table clears and the last player leads */
+      if (this.table && this.turn === this.table.seat) {
+        this.table = null;
+        this.lastAction = [null, null, null];
+      }
+      this.startTurn();
+    }
+
+    endGame(winner) {
+      const left = this.hands.map((h) => h.length);
+      const pts = R.settle(left);
+      const chips = pts.map((p) => p * this.rocket * BASE_BET);
+      chips.forEach((c, i) => (this.seats[i].total += c));
+      this.lastWinner = winner;
+      this.phase = this.gameNo >= MATCH_GAMES ? 'over' : 'result';
+      this.results = { winner, left, pts, chips, rocket: this.rocket };
+      this.ready = new Set();
+      this.resultAt = Date.now();
+    }
+
+    markReady(seat) {
+      if (this.phase !== 'result') return null;
+      this.ready.add(seat);
+      this.changed();
+      return null;
+    }
+
+    tick() {
+      const now = Date.now();
+      if (this.phase === 'result') {
+        const humans = this.seats.map((s, i) => i).filter((i) => this.seats[i].kind !== 'bot');
+        if (humans.every((i) => this.ready.has(i)) || now - this.resultAt > 20000) this.deal();
+        return;
+      }
+      if (this.phase !== 'play') return;
+      const seat = this.turn;
+      if (this.seats[seat].kind === 'bot') {
+        if (now >= this.botAt) this.botMove(seat);
+        return;
+      }
+      if (now > this.deadline) {
+        /* time's up: pass, or lead the lowest card you must play */
+        if (this.table) this.act(seat, { type: 'pass' });
+        else this.act(seat, { type: 'play', cards: [this.mustInclude != null ? this.mustInclude : this.hands[seat][0]] });
+      }
+    }
+
+    botMove(seat) {
+      const move = botChoose(this.hands[seat], this.table, this.mustInclude, Math.min(...this.hands.filter((_, i) => i !== seat).map((h) => h.length)));
+      if (move && !this.act(seat, { type: 'play', cards: move.cards })) return;
+      if (this.table) this.act(seat, { type: 'pass' });
+      else this.act(seat, { type: 'play', cards: [this.mustInclude != null ? this.mustInclude : this.hands[seat][0]] });
+    }
+
+    /* what one seat is allowed to see */
+    view(seat) {
+      return {
+        matchId: this.matchId,
+        gameNo: this.gameNo,
+        matchLen: MATCH_GAMES,
+        mySeat: seat,
+        phase: this.phase,
+        players: this.seats.map((s, i) => ({ name: s.name, kind: s.kind === 'bot' ? 'bot' : 'human', count: this.hands[i].length, total: s.total, last: this.lastAction[i], ready: this.ready.has(i) })),
+        hand: this.hands[seat].slice(),
+        table: this.table ? { cards: this.table.h.cards, type: this.table.h.type, seat: this.table.seat, boost: this.table.boost } : null,
+        rocket: this.rocket,
+        turn: this.turn,
+        timeLeft: Math.max(0, (this.deadline - Date.now()) / 1000),
+        mustInclude: this.mustInclude,
+        results: this.results,
+        playStamp: this.playStamp || 0,
+      };
+    }
+  }
+
+  /* computer player: dump low cards in big groups when leading; follow with the cheapest winning hand;
+   * hold 2s and AA/22 unless someone is close to going out */
+  function botChoose(hand, table, mustInclude, minOpp) {
+    const all = R.allHands(hand);
+    if (table) {
+      const options = all.filter((h) => R.beats(h, table.h)).sort((a, b) => a.key - b.key);
+      if (!options.length) return null;
+      const pick = options[0];
+      const precious = pick.cards.some((c) => R.rank(c) === 12) || (pick.type === 'pair' && R.rank(pick.cards[0]) >= 11);
+      if (precious && minOpp > 4 && hand.length > 4 && Math.random() < 0.6) return null;
+      return pick;
+    }
+    let pool = all;
+    if (mustInclude != null) pool = all.filter((h) => h.cards.includes(mustInclude));
+    else {
+      const low = hand[0];
+      const withLow = all.filter((h) => h.cards.includes(low));
+      if (withLow.length) pool = withLow;
+    }
+    if (minOpp === 1) {
+      const multi = pool.filter((h) => h.size > 1);
+      if (multi.length) pool = multi;
+      else return all.filter((h) => h.size === 1).sort((a, b) => b.key - a.key)[0];
+    }
+    return pool.sort((a, b) => b.size - a.size || a.key - b.key)[0];
+  }
+
+  /* ======================= networking (PeerJS / WebRTC) ======================= */
+  let peerLoading = null;
+  function loadPeer() {
+    if (window.Peer) return Promise.resolve();
+    if (!peerLoading) {
+      peerLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = PEER_SRC;
+        s.onload = () => resolve();
+        s.onerror = () => { peerLoading = null; reject(new Error('Couldn\'t load the multiplayer library. Check your connection.')); };
+        document.head.appendChild(s);
+      });
+    }
+    return peerLoading;
+  }
+  function newCode() {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    return s;
+  }
+
+  /* host side of a room: collects friends, then serves the game */
+  class HostRoom {
+    constructor(name) {
+      this.name = name;
+      this.guests = []; /* { name, conn } */
+      this.onLobby = () => {};
+      this.listeners = new Set();
+    }
+    async open() {
+      await loadPeer();
+      for (let tries = 0; tries < 4; tries++) {
+        const code = newCode();
+        try {
+          await new Promise((resolve, reject) => {
+            const p = new window.Peer(ROOM_PREFIX + code);
+            p.on('open', () => { this.peer = p; this.code = code; resolve(); });
+            p.on('error', (e) => { if (!this.peer) { p.destroy(); reject(e); } else this.onError && this.onError(e); });
+          });
+          break;
+        } catch (e) {
+          if (!(e && e.type === 'unavailable-id') || tries === 3) throw e;
+        }
+      }
+      this.peer.on('connection', (conn) => {
+        conn.on('data', (m) => this.fromGuest(conn, m));
+        conn.on('close', () => this.dropped(conn));
+        conn.on('error', () => this.dropped(conn));
+      });
+      return this.code;
+    }
+    fromGuest(conn, m) {
+      if (!m || typeof m !== 'object') return;
+      conn.seen = Date.now();
+      if (m.t === 'hello') {
+        if (this.started || this.guests.length >= SEATS - 1) { conn.send({ t: 'full' }); return; }
+        const name = UT.lb ? UT.lb.clean(m.name) || 'Friend' : String(m.name || 'Friend').slice(0, 12);
+        this.guests.push({ name, conn });
+        this.lobbyChanged();
+        return;
+      }
+      this.listeners.forEach((fn) => fn(conn, m));
+    }
+    dropped(conn) {
+      const i = this.guests.findIndex((g) => g.conn === conn);
+      if (i < 0) return;
+      if (!this.started) { this.guests.splice(i, 1); this.lobbyChanged(); }
+      this.listeners.forEach((fn) => fn(conn, { t: 'left' }));
+    }
+    lobbyChanged() {
+      const names = [this.name].concat(this.guests.map((g) => g.name));
+      this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'lobby', names }));
+      this.onLobby(names);
+    }
+    close() { try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ } }
+  }
+
+  /* guest side: connects to a host's room code */
+  class GuestRoom {
+    constructor(name, code) {
+      this.name = name;
+      this.code = code.toUpperCase().replace(/[^A-Z]/g, '');
+      this.onLobby = () => {};
+      this.onMsg = () => {};
+      this.onClosed = () => {};
+    }
+    async open() {
+      await loadPeer();
+      await new Promise((resolve, reject) => {
+        const p = new window.Peer();
+        this.peer = p;
+        const fail = (msg) => { p.destroy(); reject(new Error(msg)); };
+        const timer = setTimeout(() => fail('No answer from room ' + this.code + '. Check the code, or the host may have closed it.'), 12000);
+        p.on('error', (e) => { clearTimeout(timer); if (!this.conn || !this.conn.open) fail(e && e.type === 'peer-unavailable' ? 'No game with code ' + this.code + '.' : 'Couldn\'t connect: ' + ((e && e.type) || 'network error')); });
+        p.on('open', () => {
+          const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
+          this.conn = conn;
+          conn.on('open', () => {
+            clearTimeout(timer);
+            conn.send({ t: 'hello', name: this.name });
+            this.heard = Date.now();
+            this.beat = setInterval(() => this.send({ t: 'ping' }), 3000);
+            resolve();
+          });
+          conn.on('data', (m) => {
+            this.heard = Date.now();
+            if (m && m.t === 'ping') return;
+            if (m && m.t === 'view') this.lastView = m.v;
+            if (m && m.t === 'lobby') this.onLobby(m.names);
+            else if (m && m.t === 'full') { this.full = true; this.onMsg(m); }
+            else this.onMsg(m);
+          });
+          conn.on('close', () => this.onClosed());
+        });
+      });
+    }
+    send(m) { if (this.conn && this.conn.open) this.conn.send(m); }
+    close() {
+      clearInterval(this.beat);
+      try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
+    }
+  }
+
+  /* ======================= the screen ======================= */
+  class Rocket2 {
+    /* opts.session: { mode: 'solo' } | { mode: 'host', room } | { mode: 'guest', room } */
+    constructor(opts) {
+      this.onEnd = opts.onEnd;
+      this.onRecord = opts.onRecord || (() => {});
+      this.session = opts.session || { mode: 'solo' };
+      this.popups = new UT.Popups();
+      this.W = 960;
+      this.H = 540;
+      this.clock = 0;
+      this.sel = new Set();
+      this.sortBySuit = false;
+      this.msg = '';
+      this.msgT = 0;
+      this.view = null;
+      this.viewAt = 0;
+      this.lastStamp = 0;
+      this.ended = false;
+      this.myName = UT.lb ? UT.lb.savedName() || 'You' : 'You';
+      const s = this.session;
+      if (s.mode === 'guest') {
+        s.room.onMsg = (m) => this.fromHost(m);
+        s.room.onClosed = () => { this.hostGone = true; };
+        if (s.room.lastView) { this.view = s.room.lastView; this.viewAt = performance.now(); }
+      } else {
+        const seats = [{ name: s.mode === 'host' ? s.room.name : this.myName, kind: 'local' }];
+        const guests = s.mode === 'host' ? s.room.guests.slice(0, SEATS - 1) : [];
+        guests.forEach((g) => seats.push({ name: g.name, kind: 'remote', conn: g.conn }));
+        const bots = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+        while (seats.length < SEATS) seats.push({ name: bots.pop(), kind: 'bot' });
+        if (s.mode === 'host') {
+          s.room.started = true;
+          s.room.listeners.clear();
+          s.room.listeners.add((conn, m) => this.fromGuest(conn, m));
+          guests.forEach((g) => g.conn.open && g.conn.send({ t: 'start' }));
+        }
+        this.engine = new Engine(seats, (e) => this.broadcast(e));
+        if (s.mode === 'host') {
+          /* heartbeat: ping friends, and hand a silent seat (closed app, lost signal) to a bot after 15 s */
+          const t0 = Date.now();
+          this.beat = setInterval(() => {
+            this.engine.seats.forEach((seat) => {
+              if (seat.kind !== 'remote' || !seat.conn) return;
+              if (seat.conn.open) seat.conn.send({ t: 'ping' });
+              if (Date.now() - (seat.conn.seen || t0) > 15000) this.fromGuest(seat.conn, { t: 'left' });
+            });
+          }, 3000);
+        }
+      }
+    }
+
+    destroy() {
+      if (this.engine) this.engine.destroy();
+      clearInterval(this.beat);
+      if (this.session.room) setTimeout(() => this.session.room.close(), 300);
+    }
+
+    /* ---------- host: relay to friends ---------- */
+    broadcast(e) {
+      e.seats.forEach((s, i) => { if (s.kind === 'remote' && s.conn && s.conn.open) s.conn.send({ t: 'view', v: e.view(i) }); });
+    }
+    fromGuest(conn, m) {
+      const e = this.engine;
+      const seat = e.seats.findIndex((s) => s.conn === conn);
+      if (seat < 0) return;
+      if (m.t === 'left') {
+        if (e.seats[seat].kind === 'bot') return;
+        e.seats[seat].kind = 'bot';
+        e.seats[seat].name += ' (bot)';
+        this.flash(e.seats[seat].name.replace(' (bot)', '') + ' left: a bot takes over');
+        e.changed();
+        return;
+      }
+      if (m.t === 'act') {
+        const err = e.act(seat, m.a || {});
+        if (err) conn.send({ t: 'err', msg: err });
+      }
+    }
+    /* ---------- guest: views from the host ---------- */
+    fromHost(m) {
+      if (m.t === 'view') { this.view = m.v; this.viewAt = performance.now(); }
+      else if (m.t === 'err') this.flash(m.msg);
+    }
+
+    send(a) {
+      if (this.engine) {
+        const err = this.engine.act(this.engine.seats.findIndex((s) => s.kind === 'local'), a);
+        if (err) { this.flash(err); UT.sfx.nope(); return false; }
+        return true;
+      }
+      if (this.hostGone) { this.flash('The host left the game'); return false; }
+      this.session.room.send({ t: 'act', a });
+      return true;
+    }
+
+    flash(m) { this.msg = m; this.msgT = 2.6; }
+
+    current() {
+      if (this.engine) return this.engine.view(this.engine.seats.findIndex((s) => s.kind === 'local'));
+      if (!this.view) return null;
+      const v = Object.assign({}, this.view);
+      v.timeLeft = Math.max(0, v.timeLeft - (performance.now() - this.viewAt) / 1000);
+      return v;
+    }
+
+    resize(W, H) {
+      this.W = W;
+      this.H = H;
+      this.L = {
+        cw: 60, ch: 84, handY: H - 84 - 14, handX0: 22, handX1: W - 196,
+        btn: { x: W - 176, w: 160, play: H - 200, pass: H - 146, sort: H - 92, hint: H - 254 },
+      };
+    }
+
+    sortedHand(v) {
+      const h = v.hand.slice();
+      return this.sortBySuit ? h.sort((a, b) => R.suit(a) - R.suit(b) || a - b) : h.sort((a, b) => a - b);
+    }
+    handLayout(v) {
+      const L = this.L;
+      const cards = this.sortedHand(v);
+      const n = cards.length;
+      const span = L.handX1 - L.handX0 - L.cw;
+      const step = n > 1 ? Math.min(L.cw + 4, span / (n - 1)) : 0;
+      const x0 = L.handX0 + (span - step * (n - 1)) / 2;
+      return cards.map((c, i) => ({ c, x: x0 + i * step, y: L.handY - (this.sel.has(c) ? 22 : 0) }));
+    }
+
+    seatPos(v, seat) {
+      /* me at the bottom, the next player on the right, the one after on the left */
+      const rel = (seat - v.mySeat + SEATS) % SEATS;
+      if (rel === 0) return { x: 70, y: this.H - 150, side: 'me' };
+      if (rel === 1) return { x: this.W - 90, y: 150, side: 'right' };
+      return { x: 90, y: 150, side: 'left' };
+    }
+
+    /* ---------- input ---------- */
+    inBox(x, y, b) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
+
+    onDown(x, y) {
+      const v = this.current();
+      if (!v) return;
+      const L = this.L;
+      if (v.phase === 'result') { if (this.send({ type: 'ready' })) UT.sfx.tap(); return; }
+      if (v.phase === 'over') { if (this.overT > 1.2) this.finish(v); return; }
+      const B = L.btn;
+      if (this.inBox(x, y, { x: B.x, y: B.sort, w: B.w, h: 44 })) { this.sortBySuit = !this.sortBySuit; UT.sfx.tap(); return; }
+      if (this.inBox(x, y, { x: B.x, y: B.hint, w: B.w, h: 44 })) { this.hint(v); return; }
+      const myTurn = v.turn === v.mySeat;
+      if (this.inBox(x, y, { x: B.x, y: B.play, w: B.w, h: 46 })) {
+        if (!myTurn) { this.flash('Wait for your turn'); return; }
+        if (this.send({ type: 'play', cards: [...this.sel] })) { this.sel.clear(); UT.sfx.deal(); }
+        return;
+      }
+      if (this.inBox(x, y, { x: B.x, y: B.pass, w: B.w, h: 44 })) {
+        if (!myTurn) { this.flash('Wait for your turn'); return; }
+        if (this.send({ type: 'pass' })) { this.sel.clear(); UT.sfx.tap(); }
+        return;
+      }
+      const lay = this.handLayout(v);
+      for (let i = lay.length - 1; i >= 0; i--) {
+        const p = lay[i];
+        if (x >= p.x && x <= p.x + L.cw && y >= p.y && y <= p.y + L.ch + 22) {
+          if (this.sel.has(p.c)) this.sel.delete(p.c);
+          else this.sel.add(p.c);
+          UT.sfx.select();
+          return;
+        }
+      }
+    }
+
+    /* select the cheapest hand that's legal right now */
+    hint(v) {
+      const all = R.allHands(v.hand);
+      let ok = all;
+      if (v.mustInclude != null) ok = ok.filter((h) => h.cards.includes(v.mustInclude));
+      if (v.table) ok = ok.filter((h) => R.beats(h, { size: v.table.cards.length, type: v.table.type, key: R.classify(v.table.cards).key }));
+      ok.sort((a, b) => (v.table ? a.key - b.key : b.size - a.size || a.key - b.key));
+      this.sel = new Set(ok.length ? ok[0].cards : []);
+      if (!ok.length) this.flash('Nothing beats it: pass');
+      UT.sfx.select();
+    }
+
+    finish(v) {
+      if (this.ended) return;
+      this.ended = true;
+      this.state = 'done';
+      const me = v.players[v.mySeat];
+      const ranked = v.players.map((p, i) => ({ name: p.name, total: p.total, me: i === v.mySeat })).sort((a, b) => b.total - a.total);
+      const res = { game: 'rocket2', score: me.total, games: v.matchLen, place: ranked.findIndex((r) => r.me) + 1, standings: ranked, online: this.session.mode !== 'solo' };
+      this.onRecord(res);
+      this.onEnd(res);
+    }
+
+    /* ---------- loop ---------- */
+    update(dt) {
+      this.clock += dt;
+      this.popups.update(dt);
+      this.msgT = Math.max(0, this.msgT - dt);
+      if (this.session.mode === 'guest' && Date.now() - (this.session.room.heard || Date.now()) > 15000) this.hostGone = true;
+      const v = this.current();
+      if (!v) return;
+      /* prune selection to cards still in hand */
+      [...this.sel].forEach((c) => { if (!v.hand.includes(c)) this.sel.delete(c); });
+      if (v.playStamp !== this.lastStamp) {
+        this.lastStamp = v.playStamp;
+        if (v.table && v.table.boost > 1) {
+          this.popups.add('ROCKET ×' + v.table.boost + '!', this.W / 2, 150, C.amber, 34);
+          UT.sfx.heat();
+          this.boostFlash = 1;
+        } else if (v.table) UT.sfx.deal();
+      }
+      this.boostFlash = Math.max(0, (this.boostFlash || 0) - dt * 1.5);
+      if (v.phase === 'over') {
+        this.overT = (this.overT || 0) + dt;
+        if (!this.recorded) {
+          this.recorded = true;
+          const me = v.players[v.mySeat];
+          if (me.total > 0) UT.sfx.win(); else UT.sfx.lose();
+        }
+      }
+      if (v.phase === 'result' && this.lastResult !== v.gameNo) {
+        this.lastResult = v.gameNo;
+        if (v.results && v.results.winner === v.mySeat) UT.sfx.win(); else UT.sfx.lose();
+      }
+      if (v.phase === 'play' && v.turn === v.mySeat) {
+        const whole = Math.ceil(v.timeLeft);
+        if (whole <= 5 && whole !== this.lastTick) { this.lastTick = whole; UT.sfx.tick(); }
+      }
+    }
+
+    /* ---------- drawing ---------- */
+    draw(g) {
+      const W = this.W;
+      const H = this.H;
+      const bg = g.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.45, W * 0.75);
+      bg.addColorStop(0, '#1d6b5c');
+      bg.addColorStop(1, '#0a2b2f');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(255,255,255,0.06)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(W / 2, H * 0.44, W * 0.36, H * 0.26, 0, 0, Math.PI * 2);
+      g.stroke();
+      const v = this.current();
+      if (!v) {
+        D.text(g, this.hostGone ? 'The host left the game' : 'Waiting for the host to deal…', W / 2, H / 2, 22, C.text, { weight: 800 });
+        return;
+      }
+      this.drawRocket(g, v);
+      v.players.forEach((p, i) => { if (i !== v.mySeat) this.drawOpponent(g, v, i); });
+      this.drawTable(g, v);
+      this.drawMe(g, v);
+      this.drawHand(g, v);
+      this.drawButtons(g, v);
+      this.popups.draw(g);
+      if (this.msgT > 0) {
+        g.globalAlpha = Math.min(1, this.msgT);
+        g.fillStyle = 'rgba(7,11,22,0.85)';
+        D.rrect(g, W / 2 - 200, H - 190, 400, 34, 17);
+        g.fill();
+        D.text(g, this.msg, W / 2, H - 172, 14, C.amber, { weight: 800 });
+        g.globalAlpha = 1;
+      }
+      if (this.hostGone && v.phase !== 'over') {
+        const { y } = this.panel(g, 460, 150);
+        D.text(g, 'LOST THE HOST', W / 2, y + 50, 24, C.coral, { family: UT.font.display, weight: 400 });
+        D.text(g, 'The host left or lost signal. Tap pause → Leave table.', W / 2, y + 92, 14, '#fff', { weight: 700 });
+        return;
+      }
+      if (v.phase === 'result') this.drawResults(g, v);
+      if (v.phase === 'over') this.drawFinal(g, v);
+    }
+
+    drawRocket(g, v) {
+      const cx = this.W / 2;
+      const glow = this.boostFlash || 0;
+      g.save();
+      g.translate(cx - 70, 34);
+      g.rotate(-0.6);
+      g.fillStyle = '#ff7a2e';
+      g.beginPath();
+      g.moveTo(-6, 14); g.lineTo(0, 26 + Math.sin(this.clock * 30) * 4); g.lineTo(6, 14);
+      g.fill();
+      g.fillStyle = '#f3eee3';
+      g.beginPath();
+      g.moveTo(0, -20); g.quadraticCurveTo(11, -6, 8, 14); g.lineTo(-8, 14); g.quadraticCurveTo(-11, -6, 0, -20);
+      g.fill();
+      g.fillStyle = '#e2412f';
+      g.beginPath(); g.moveTo(-8, 6); g.lineTo(-15, 16); g.lineTo(-8, 14); g.fill();
+      g.beginPath(); g.moveTo(8, 6); g.lineTo(15, 16); g.lineTo(8, 14); g.fill();
+      g.fillStyle = '#58b4ff';
+      g.beginPath(); g.arc(0, -4, 4, 0, Math.PI * 2); g.fill();
+      g.restore();
+      D.text(g, '×' + v.rocket, cx + 4, 34, 34 + glow * 10, v.rocket > 1 ? C.amber : C.text, { family: UT.font.display, weight: 400, stroke: '#0a2b2f', strokeWidth: 6 });
+      D.text(g, 'ROCKET TWOS · GAME ' + v.gameNo + ' OF ' + v.matchLen + ' · BET ' + BASE_BET, cx, 66, 11, 'rgba(243,238,227,0.7)', { weight: 800 });
+    }
+
+    avatar(g, x, y, p, active, timeFrac) {
+      g.fillStyle = p.kind === 'bot' ? '#3b4a6b' : '#7b4fd6';
+      g.beginPath();
+      g.arc(x, y, 26, 0, Math.PI * 2);
+      g.fill();
+      D.text(g, p.name.slice(0, 1).toUpperCase(), x, y + 1, 22, '#fff', { family: UT.font.display, weight: 400 });
+      if (active) {
+        g.strokeStyle = timeFrac < 0.2 ? C.coral : C.mint;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(x, y, 31, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * timeFrac);
+        g.stroke();
+      }
+    }
+
+    drawOpponent(g, v, i) {
+      const p = v.players[i];
+      const pos = this.seatPos(v, i);
+      const active = v.phase === 'play' && v.turn === i;
+      this.avatar(g, pos.x, pos.y, p, active, v.timeLeft / TURN_TIME);
+      D.text(g, p.name, pos.x, pos.y + 44, 13, '#fff', { weight: 800 });
+      D.text(g, (p.total >= 0 ? '+' : '') + p.total.toLocaleString(), pos.x, pos.y + 62, 12, p.total >= 0 ? C.mint : C.coral, { weight: 800 });
+      /* fanned backs with the count */
+      const dir = pos.side === 'left' ? 1 : -1;
+      const bx = pos.x + dir * 58;
+      for (let k = 0; k < Math.min(6, p.count); k++) this.drawBack(g, bx + dir * k * 4 - 17, pos.y - 30 + k * 3, 34, 48);
+      g.fillStyle = p.count <= 3 ? C.coral : 'rgba(7,11,22,0.85)';
+      g.beginPath();
+      g.arc(bx + dir * 14, pos.y + 22, 15, 0, Math.PI * 2);
+      g.fill();
+      D.text(g, String(p.count), bx + dir * 14, pos.y + 23, 14, '#fff', { weight: 800 });
+      if (p.last === 'pass') this.bubble(g, pos.x, pos.y - 46, 'PASS');
+    }
+
+    bubble(g, x, y, t) {
+      g.fillStyle = C.coral;
+      D.rrect(g, x - 30, y - 13, 60, 26, 13);
+      g.fill();
+      D.text(g, t, x, y + 1, 12, '#fff', { weight: 800 });
+    }
+
+    drawTable(g, v) {
+      if (!v.table) {
+        const leader = v.players[v.turn];
+        if (v.phase === 'play') D.text(g, (v.turn === v.mySeat ? 'Your lead' : leader.name + ' leads') + (v.mustInclude != null ? ' · must include ' + R.label(v.mustInclude) : ''), this.W / 2, this.H * 0.4, 16, 'rgba(243,238,227,0.8)', { weight: 800 });
+        return;
+      }
+      const cards = v.table.cards;
+      const cw = 58;
+      const step = 34;
+      const x0 = this.W / 2 - (cw + step * (cards.length - 1)) / 2;
+      const y = this.H * 0.4 - 50;
+      cards.forEach((c, k) => this.drawCard(g, c, x0 + k * step, y, cw, 82, {}));
+      const name = R.NAMES[v.table.type] || v.table.type;
+      D.text(g, v.players[v.table.seat].name + ': ' + name + (v.table.boost > 1 ? '  ·  ROCKET ×' + v.table.boost : ''), this.W / 2, y + 100, 14, v.table.boost > 1 ? C.amber : '#fff', { weight: 800 });
+    }
+
+    drawMe(g, v) {
+      const p = v.players[v.mySeat];
+      const x = 46;
+      const y = this.L.handY - 58;
+      const active = v.phase === 'play' && v.turn === v.mySeat;
+      this.avatar(g, x, y, p, active, v.timeLeft / TURN_TIME);
+      D.text(g, p.name + '  ' + (p.total >= 0 ? '+' : '') + p.total.toLocaleString(), x + 36, y - 8, 13, '#fff', { align: 'left', weight: 800 });
+      const status = v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
+      D.text(g, status, x + 36, y + 12, 13, active ? C.amber : 'rgba(243,238,227,0.7)', { align: 'left', weight: 800 });
+      if (p.last === 'pass') this.bubble(g, x, y - 42, 'PASS');
+    }
+
+    drawHand(g, v) {
+      const L = this.L;
+      this.handLayout(v).forEach((p) => this.drawCard(g, p.c, p.x, p.y, L.cw, L.ch, { selected: this.sel.has(p.c), must: v.mustInclude === p.c }));
+    }
+
+    drawButtons(g, v) {
+      const B = this.L.btn;
+      const myTurn = v.phase === 'play' && v.turn === v.mySeat;
+      const sel = [...this.sel];
+      const h = sel.length ? R.classify(sel) : null;
+      const legal = myTurn && h && (v.mustInclude == null || sel.includes(v.mustInclude)) && (!v.table || R.beats(h, { size: v.table.cards.length, type: v.table.type, key: R.classify(v.table.cards).key }));
+      const btn = (y, hgt, text, fill, on, sub) => {
+        g.fillStyle = on ? fill : 'rgba(255,255,255,0.12)';
+        D.rrect(g, B.x, y, B.w, hgt, 12);
+        g.fill();
+        D.text(g, text, B.x + B.w / 2, y + hgt / 2 + (sub ? -5 : 1), 16, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { family: UT.font.display, weight: 400 });
+        if (sub) D.text(g, sub, B.x + B.w / 2, y + hgt / 2 + 12, 10, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { weight: 800 });
+      };
+      btn(B.hint, 44, 'HINT', '#58b4ff', myTurn, '');
+      btn(B.play, 46, 'PLAY', C.amber, legal, h ? (R.NAMES[h.type] || '') + (R.rocketOf(h) > 1 ? ' · rocket ×' + R.rocketOf(h) : '') : sel.length ? 'not a hand' : 'pick cards');
+      btn(B.pass, 44, 'PASS', C.coral, myTurn && !!v.table, '');
+      btn(B.sort, 44, this.sortBySuit ? 'SORT: SUIT' : 'SORT: RANK', '#c792ea', true, '');
+    }
+
+    drawCard(g, c, x, y, w, h, o) {
+      const rad = w * 0.1;
+      g.save();
+      g.shadowColor = o.selected ? C.amber : 'rgba(0,0,0,0.4)';
+      g.shadowBlur = o.selected ? 16 : 5;
+      g.fillStyle = '#ffffff';
+      D.rrect(g, x, y, w, h, rad);
+      g.fill();
+      g.restore();
+      g.strokeStyle = o.selected ? C.amber : o.must ? C.mint : '#c9ccd6';
+      g.lineWidth = o.selected || o.must ? 3 : 1;
+      D.rrect(g, x, y, w, h, rad);
+      g.stroke();
+      const red = R.suit(c) === 0 || R.suit(c) === 2;
+      const col = red ? '#d8263a' : '#16202e';
+      const rk = R.RANKS[R.rank(c)];
+      D.text(g, rk, x + w * 0.1, y + w * 0.2, Math.round(w * (rk === '10' ? 0.27 : 0.32)), col, { align: 'left', weight: 800 });
+      D.text(g, R.SUITS[R.suit(c)], x + w * 0.1, y + w * 0.48, Math.round(w * 0.26), col, { align: 'left', weight: 400, family: 'system-ui, sans-serif' });
+      D.text(g, R.SUITS[R.suit(c)], x + w * 0.62, y + h * 0.66, Math.round(w * 0.46), col, { weight: 400, family: 'system-ui, sans-serif' });
+    }
+
+    drawBack(g, x, y, w, h) {
+      g.fillStyle = '#e2672f';
+      D.rrect(g, x, y, w, h, 5);
+      g.fill();
+      g.strokeStyle = '#fff';
+      g.lineWidth = 1.5;
+      D.rrect(g, x + 3, y + 3, w - 6, h - 6, 3);
+      g.stroke();
+    }
+
+    panel(g, w, h) {
+      const x = this.W / 2 - w / 2;
+      const y = this.H / 2 - h / 2 - 10;
+      g.fillStyle = 'rgba(4,14,18,0.6)';
+      g.fillRect(0, 0, this.W, this.H);
+      g.fillStyle = 'rgba(14,38,44,0.97)';
+      D.rrect(g, x, y, w, h, 18);
+      g.fill();
+      g.strokeStyle = C.amber;
+      g.lineWidth = 2;
+      g.stroke();
+      return { x, y };
+    }
+
+    drawResults(g, v) {
+      const r = v.results;
+      const { x, y } = this.panel(g, 600, 300);
+      const cx = this.W / 2;
+      D.text(g, v.players[r.winner].name.toUpperCase() + ' WINS GAME ' + v.gameNo, cx, y + 36, 24, C.amber, { family: UT.font.display, weight: 400 });
+      D.text(g, 'cards left × rocket ×' + r.rocket + ' × bet ' + BASE_BET, cx, y + 64, 12, C.dim, { weight: 800 });
+      const cols = [x + 30, x + 230, x + 330, x + 450];
+      ['PLAYER', 'CARDS LEFT', 'POINTS', 'CHIPS'].forEach((t, k) => D.text(g, t, cols[k], y + 96, 11, C.dim, { align: k ? 'center' : 'left', weight: 800 }));
+      v.players.forEach((p, i) => {
+        const ry = y + 128 + i * 34;
+        const me = i === v.mySeat;
+        D.text(g, p.name + (i === r.winner ? '  ★' : '') + (p.ready ? '  ✓' : ''), cols[0], ry, 15, me ? C.amber : '#fff', { align: 'left', weight: 800 });
+        D.text(g, String(r.left[i]), cols[1], ry, 15, '#fff', { weight: 800 });
+        D.text(g, (r.pts[i] > 0 ? '+' : '') + r.pts[i], cols[2], ry, 15, '#fff', { weight: 800 });
+        D.text(g, (r.chips[i] > 0 ? '+' : '') + r.chips[i].toLocaleString(), cols[3], ry, 15, r.chips[i] >= 0 ? C.mint : C.coral, { weight: 800 });
+        D.text(g, 'total ' + p.total.toLocaleString(), x + 570, ry, 12, C.dim, { align: 'right', weight: 700 });
+      });
+      const waiting = v.players.some((p) => p.kind === 'human' && !p.ready) && v.players[v.mySeat].ready;
+      D.text(g, waiting ? 'Waiting for the others…' : 'TAP FOR THE NEXT GAME', cx, y + 272, 15, C.amber, { weight: 800 });
+    }
+
+    drawFinal(g, v) {
+      const { x, y } = this.panel(g, 520, 280);
+      const cx = this.W / 2;
+      const ranked = v.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.total - a.p.total);
+      const meFirst = ranked[0].i === v.mySeat;
+      D.text(g, meFirst ? 'YOU WIN THE MATCH!' : ranked[0].p.name.toUpperCase() + ' WINS THE MATCH', cx, y + 40, 26, C.amber, { family: UT.font.display, weight: 400 });
+      ranked.forEach((r, k) => {
+        const ry = y + 96 + k * 40;
+        D.text(g, '#' + (k + 1) + '  ' + r.p.name, x + 40, ry, 18, r.i === v.mySeat ? C.amber : '#fff', { align: 'left', weight: 800 });
+        D.text(g, (r.p.total > 0 ? '+' : '') + r.p.total.toLocaleString(), x + 480, ry, 18, r.p.total >= 0 ? C.mint : C.coral, { align: 'right', family: UT.font.display, weight: 400 });
+      });
+      if ((this.overT || 0) > 1.2) D.text(g, 'TAP TO CONTINUE', cx, y + 252, 15, C.amber, { weight: 800 });
+    }
+  }
+
+  UT.Rocket2 = Rocket2;
+  UT.Rocket2.Engine = Engine;
+  UT.Rocket2.botChoose = botChoose;
+  UT.Rocket2.HostRoom = HostRoom;
+  UT.Rocket2.GuestRoom = GuestRoom;
+})();
+</script>
+<script>
+/* Shared leaderboard settings, written by tools/setup_leaderboard.py. */
+window.UT_LEADERBOARD = {
+  formAction: 'https://docs.google.com/forms/d/e/1FAIpQLSffkA7QO9abKqe6wCqZJIlTqeAu9HgRtffuenMT6nU9aCnWig/formResponse',
+  entries: { game: 'entry.1247334477', name: 'entry.1227018407', score: 'entry.910181911', detail: 'entry.1028426074' },
+  sheetId: '1XItP9P7pwTWMmypmUSPPXkygry21tEhLF2yR4RxOdMk',
+};
+</script>
 <script>
 /* Shared all-time top-10 boards with no server of our own: scores are posted to a Google Form, whose responses land in
  * a Google Sheet that is shared view-only; the board is read back from that Sheet. The Sheet owner can delete
@@ -3327,7 +4290,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   const E = CFG.entries || {};
 
   /* highest believable score per board; anything above is ignored when reading */
-  const MAX = { 'swish-arcade': 3000, pairoff: 800000, fizz21: 20000000, streak21: 1500000 };
+  const MAX = { 'swish-arcade': 3000, pairoff: 800000, fizz21: 20000000, streak21: 1500000, rocket2: 100000000 };
   const NAME_MAX = 12;
 
   let cache = null; /* { at, rows } */
@@ -3480,8 +4443,8 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
   window.addEventListener('pageshow', fitViewport);
   fitViewport();
-  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21' };
-  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21'];
+  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos' };
+  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2'];
   let current = null; /* { game, opts } */
   let swishPlayers = UT.clamp(UT.store.get('swishPlayers', 1), 1, 4);
 
@@ -3533,7 +4496,8 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       UT.sfx.unlock();
       UT.sfx.tap();
       tryFullscreen();
-      start(b.dataset.game);
+      if (b.dataset.game === 'rocket2') rocketLobby();
+      else start(b.dataset.game);
     })
   );
 
@@ -3575,14 +4539,14 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
 
   /* ---------- game lifecycle ---------- */
-  function start(game) {
+  function start(game, session) {
     closeSheet();
     hub.hidden = true;
     pauseBtn.hidden = false;
-    current = { game };
+    current = { game, session };
     const onRecord = (result) => record(result);
     const onEnd = (result) => setTimeout(() => results(result), 50);
-    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : new UT.PairOff({ onEnd, onRecord }));
+    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
     const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
     fontsReady.then(() => stage.run(make()));
   }
@@ -3636,7 +4600,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   function pause() {
     if (!current || !stage.game || stage.paused) return;
     stage.paused = true;
-    sheet('Paused', '<p class="note">' + NAMES[current.game] + '</p>', [
+    const online = current.session && current.session.mode !== 'solo';
+    sheet('Paused', '<p class="note">' + NAMES[current.game] + (online ? ' · the table keeps playing while you\'re here' : '') + '</p>', online ? [
+      { label: 'Resume', primary: true, run: resume },
+      { label: 'Leave table', run: toHub },
+    ] : [
       { label: 'Resume', primary: true, run: resume },
       { label: 'Restart', run: () => start(current.game) },
       { label: UT.sfx.muted ? 'Sound on' : 'Sound off', run: () => { UT.sfx.setMuted(!UT.sfx.muted); syncSound(); resume(); } },
@@ -3676,6 +4644,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         const rank = UT.scores.add('swish', p.score, label);
         if (rank >= 0) ranks.push(rank);
       });
+    } else if (r.game === 'rocket2') {
+      if (r.score > 0) {
+        const rank = UT.scores.add('rocket2', r.score, placeText(r.place) + (r.online ? ' · online' : ' · vs bots'));
+        if (rank >= 0) ranks.push(rank);
+      }
     } else if (r.game === 'streak21') {
       const rank = UT.scores.add('streak21', r.score, r.twentyOnes + ' hands' + (r.bonus ? ' · bonus round' : ''));
       if (rank >= 0) ranks.push(rank);
@@ -3711,6 +4684,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         });
         body += '</div>';
       }
+    } else if (r.game === 'rocket2') {
+      body += '<div class="big-score">' + (r.score > 0 ? '+' : '') + r.score.toLocaleString() + '</div>';
+      body += '<p class="note">' + placeText(r.place) + ' of 3 after ' + r.games + ' games' + (r.score > 0 ? '' : ' · only winning totals go on the boards') + '</p><div class="scores">';
+      r.standings.forEach((p, i) => { body += '<span class="rank">' + (i + 1) + '</span><span>' + esc(p.name) + '</span><span class="val">' + p.total.toLocaleString() + '</span>'; });
+      body += '</div>';
     } else if (r.game === 'streak21') {
       body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
       body += '<p class="note">' + r.twentyOnes + ' hands cleared · ' + (r.bonus ? 'played the bonus round' : 'round ' + Math.min(r.round, 2) + ' of 2') + '</p>';
@@ -3723,17 +4701,18 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     }
     if (ranks.includes(0)) body = '<p class="center"><span class="badge">NEW BEST</span></p>' + body;
     body = '<div class="split"><div class="summary">' + body + '</div><div class="board"><p class="note">Top scores on this device</p>' + tableHtml(r.game, ranks) + '</div></div>';
-    if (UT.lb.enabled) body += postHtml(r);
-    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
-      { label: 'Play again', primary: true, run: () => start(r.game) },
+    const canPost = UT.lb.enabled && !(r.game === 'rocket2' && r.score <= 0);
+    if (canPost) body += postHtml(r);
+    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
+      { label: 'Play again', primary: true, run: () => (r.game === 'rocket2' ? rocketLobby() : start(r.game)) },
       { label: 'Menu', run: toHub },
     ]);
-    if (UT.lb.enabled) wirePost(r);
+    if (canPost) wirePost(r);
   }
 
   /* ---------- shared leaderboard ---------- */
   function scorers(r) {
-    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
+    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
   }
   function postHtml(r) {
     const who = scorers(r);
@@ -3785,7 +4764,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     UT.sfx.tap();
     const col = (cls, title, id) => '<div class="board lb-board ' + cls + '"><h3>' + title + '</h3><div id="' + id + '"><p class="note">Loading…</p></div></div>';
     const note = UT.lb.enabled ? '<p class="note">Top 10 scores of all time. Post yours from the game-over screen.</p>' : '<p class="note">The shared board isn\'t switched on yet. Showing this phone\'s top scores.</p>';
-    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + '</div>', [
+    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + col('rocket', 'Rocket Twos', 'lb-rocket') + '</div>', [
       { label: 'Refresh', run: () => { UT.lb.refresh(); openLeaders(); } },
       { label: 'Close', primary: true, run: closeSheet },
     ]);
@@ -3795,13 +4774,93 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       fill('lb-pair', tableHtml('pairoff', []) || '<p class="note">No scores yet.</p>');
       fill('lb-fizz', tableHtml('fizz21', []) || '<p class="note">No scores yet.</p>');
       fill('lb-streak', tableHtml('streak21', []) || '<p class="note">No scores yet.</p>');
+      fill('lb-rocket', tableHtml('rocket2', []) || '<p class="note">No scores yet.</p>');
       return;
     }
-    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak']]) {
+    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak'], ['rocket2', 'lb-rocket']]) {
       try { fill(id, boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill(id, '<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
     }
   }
   $('#btn-leaders').addEventListener('click', openLeaders);
+
+  /* ---------- Rocket Twos lobby: vs computer, host a table, or join one by code ---------- */
+  function placeText(n) { return ['1st', '2nd', '3rd'][n - 1] || n + 'th'; }
+  let lobbyRoom = null;
+  function dropLobby() { if (lobbyRoom) { lobbyRoom.close(); lobbyRoom = null; } }
+  function lobbyName() {
+    const el = $('#r2-name');
+    const n = UT.lb.clean(el ? el.value : UT.lb.savedName());
+    if (n) UT.lb.saveName(n);
+    return n;
+  }
+  function rocketLobby(msg) {
+    dropLobby();
+    if (current) toHub();
+    sheet('Rocket Twos', '<div class="r2-lobby">' +
+      '<p class="note">Three players, 10 games. Friends join your table with a 4-letter code; empty seats are filled by computer players.</p>' +
+      '<input id="r2-name" type="text" maxlength="' + UT.lb.nameMax + '" placeholder="Your nickname" autocomplete="nickname" value="' + esc(UT.lb.savedName()) + '" aria-label="Your nickname">' +
+      '<div class="r2-row"><button type="button" id="r2-host" class="hot">Host a table</button><button type="button" id="r2-solo">Play vs computer</button></div>' +
+      '<div class="r2-row"><input id="r2-code" type="text" maxlength="4" placeholder="Code" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button type="button" id="r2-join">Join table</button></div>' +
+      '<p class="note" id="r2-status">' + esc(msg || '') + '</p></div>', [
+      { label: 'Close', run: () => { dropLobby(); closeSheet(); } },
+    ]);
+    const status = $('#r2-status');
+    $('#r2-solo').addEventListener('click', () => { UT.sfx.tap(); lobbyName(); start('rocket2', { mode: 'solo' }); });
+    $('#r2-host').addEventListener('click', async () => {
+      UT.sfx.tap();
+      const name = lobbyName();
+      if (!name) { status.textContent = 'Type a nickname first.'; $('#r2-name').focus(); return; }
+      status.textContent = 'Opening a table…';
+      const room = new UT.Rocket2.HostRoom(name);
+      lobbyRoom = room;
+      try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = 'Couldn\'t open a table: ' + (e.message || e.type || 'network error'); } return; }
+      if (lobbyRoom !== room) return;
+      hostWaiting(room);
+    });
+    const join = async () => {
+      UT.sfx.tap();
+      const name = lobbyName();
+      const code = $('#r2-code').value.toUpperCase().replace(/[^A-Z]/g, '');
+      if (!name) { status.textContent = 'Type a nickname first.'; $('#r2-name').focus(); return; }
+      if (code.length !== 4) { status.textContent = 'Type the 4-letter code from the host\'s screen.'; $('#r2-code').focus(); return; }
+      status.textContent = 'Joining ' + code + '…';
+      const room = new UT.Rocket2.GuestRoom(name, code);
+      lobbyRoom = room;
+      try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = e.message; } return; }
+      if (lobbyRoom !== room) return;
+      guestWaiting(room);
+    };
+    $('#r2-join').addEventListener('click', join);
+    $('#r2-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join(); } });
+  }
+  function seatsHtml(names) {
+    let h = '<div class="r2-seats">';
+    for (let i = 0; i < 3; i++) h += '<span>' + (names[i] ? esc(names[i]) + (i === 0 ? ' (host)' : '') : 'Open seat · a computer plays if nobody joins') + '</span>';
+    return h + '</div>';
+  }
+  function hostWaiting(room) {
+    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
+      { label: 'Start game', primary: true, run: () => { lobbyRoom = null; start('rocket2', { mode: 'host', room }); } },
+      { label: 'Cancel', run: () => rocketLobby() },
+    ]);
+    room.onLobby = (names) => { const el = $('#r2-seats'); if (el) { el.innerHTML = seatsHtml(names); fitSheet(); } if (names.length > 1) UT.sfx.select(); };
+  }
+  function guestWaiting(room) {
+    sheet('Table ' + room.code, '<div class="r2-lobby"><p class="note" id="r2-wait">Joining…</p><div id="r2-seats">' + seatsHtml([]) + '</div></div>', [
+      { label: 'Leave', run: () => rocketLobby() },
+    ]);
+    room.onLobby = (names) => {
+      const el = $('#r2-seats');
+      if (el) { el.innerHTML = seatsHtml(names); fitSheet(); }
+      const w = $('#r2-wait');
+      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…';
+    };
+    room.onMsg = (m) => {
+      if (m.t === 'full') rocketLobby('That table is full or already playing.');
+      else if (m.t === 'start' || m.t === 'view') { if (lobbyRoom === room) { lobbyRoom = null; start('rocket2', { mode: 'guest', room }); } }
+    };
+    room.onClosed = () => { if (lobbyRoom === room) rocketLobby('The host closed the table.'); };
+  }
 
   refreshBest();
   refreshChamps();

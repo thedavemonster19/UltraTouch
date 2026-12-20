@@ -57,8 +57,8 @@
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
   window.addEventListener('pageshow', fitViewport);
   fitViewport();
-  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21' };
-  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21'];
+  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos' };
+  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2'];
   let current = null; /* { game, opts } */
   let swishPlayers = UT.clamp(UT.store.get('swishPlayers', 1), 1, 4);
 
@@ -110,7 +110,8 @@
       UT.sfx.unlock();
       UT.sfx.tap();
       tryFullscreen();
-      start(b.dataset.game);
+      if (b.dataset.game === 'rocket2') rocketLobby();
+      else start(b.dataset.game);
     })
   );
 
@@ -152,14 +153,14 @@
 
 
   /* ---------- game lifecycle ---------- */
-  function start(game) {
+  function start(game, session) {
     closeSheet();
     hub.hidden = true;
     pauseBtn.hidden = false;
-    current = { game };
+    current = { game, session };
     const onRecord = (result) => record(result);
     const onEnd = (result) => setTimeout(() => results(result), 50);
-    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : new UT.PairOff({ onEnd, onRecord }));
+    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
     const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
     fontsReady.then(() => stage.run(make()));
   }
@@ -213,7 +214,11 @@
   function pause() {
     if (!current || !stage.game || stage.paused) return;
     stage.paused = true;
-    sheet('Paused', '<p class="note">' + NAMES[current.game] + '</p>', [
+    const online = current.session && current.session.mode !== 'solo';
+    sheet('Paused', '<p class="note">' + NAMES[current.game] + (online ? ' · the table keeps playing while you\'re here' : '') + '</p>', online ? [
+      { label: 'Resume', primary: true, run: resume },
+      { label: 'Leave table', run: toHub },
+    ] : [
       { label: 'Resume', primary: true, run: resume },
       { label: 'Restart', run: () => start(current.game) },
       { label: UT.sfx.muted ? 'Sound on' : 'Sound off', run: () => { UT.sfx.setMuted(!UT.sfx.muted); syncSound(); resume(); } },
@@ -253,6 +258,11 @@
         const rank = UT.scores.add('swish', p.score, label);
         if (rank >= 0) ranks.push(rank);
       });
+    } else if (r.game === 'rocket2') {
+      if (r.score > 0) {
+        const rank = UT.scores.add('rocket2', r.score, placeText(r.place) + (r.online ? ' · online' : ' · vs bots'));
+        if (rank >= 0) ranks.push(rank);
+      }
     } else if (r.game === 'streak21') {
       const rank = UT.scores.add('streak21', r.score, r.twentyOnes + ' hands' + (r.bonus ? ' · bonus round' : ''));
       if (rank >= 0) ranks.push(rank);
@@ -288,6 +298,11 @@
         });
         body += '</div>';
       }
+    } else if (r.game === 'rocket2') {
+      body += '<div class="big-score">' + (r.score > 0 ? '+' : '') + r.score.toLocaleString() + '</div>';
+      body += '<p class="note">' + placeText(r.place) + ' of 3 after ' + r.games + ' games' + (r.score > 0 ? '' : ' · only winning totals go on the boards') + '</p><div class="scores">';
+      r.standings.forEach((p, i) => { body += '<span class="rank">' + (i + 1) + '</span><span>' + esc(p.name) + '</span><span class="val">' + p.total.toLocaleString() + '</span>'; });
+      body += '</div>';
     } else if (r.game === 'streak21') {
       body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
       body += '<p class="note">' + r.twentyOnes + ' hands cleared · ' + (r.bonus ? 'played the bonus round' : 'round ' + Math.min(r.round, 2) + ' of 2') + '</p>';
@@ -300,17 +315,18 @@
     }
     if (ranks.includes(0)) body = '<p class="center"><span class="badge">NEW BEST</span></p>' + body;
     body = '<div class="split"><div class="summary">' + body + '</div><div class="board"><p class="note">Top scores on this device</p>' + tableHtml(r.game, ranks) + '</div></div>';
-    if (UT.lb.enabled) body += postHtml(r);
-    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
-      { label: 'Play again', primary: true, run: () => start(r.game) },
+    const canPost = UT.lb.enabled && !(r.game === 'rocket2' && r.score <= 0);
+    if (canPost) body += postHtml(r);
+    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
+      { label: 'Play again', primary: true, run: () => (r.game === 'rocket2' ? rocketLobby() : start(r.game)) },
       { label: 'Menu', run: toHub },
     ]);
-    if (UT.lb.enabled) wirePost(r);
+    if (canPost) wirePost(r);
   }
 
   /* ---------- shared leaderboard ---------- */
   function scorers(r) {
-    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
+    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
   }
   function postHtml(r) {
     const who = scorers(r);
@@ -362,7 +378,7 @@
     UT.sfx.tap();
     const col = (cls, title, id) => '<div class="board lb-board ' + cls + '"><h3>' + title + '</h3><div id="' + id + '"><p class="note">Loading…</p></div></div>';
     const note = UT.lb.enabled ? '<p class="note">Top 10 scores of all time. Post yours from the game-over screen.</p>' : '<p class="note">The shared board isn\'t switched on yet. Showing this phone\'s top scores.</p>';
-    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + '</div>', [
+    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + col('rocket', 'Rocket Twos', 'lb-rocket') + '</div>', [
       { label: 'Refresh', run: () => { UT.lb.refresh(); openLeaders(); } },
       { label: 'Close', primary: true, run: closeSheet },
     ]);
@@ -372,13 +388,93 @@
       fill('lb-pair', tableHtml('pairoff', []) || '<p class="note">No scores yet.</p>');
       fill('lb-fizz', tableHtml('fizz21', []) || '<p class="note">No scores yet.</p>');
       fill('lb-streak', tableHtml('streak21', []) || '<p class="note">No scores yet.</p>');
+      fill('lb-rocket', tableHtml('rocket2', []) || '<p class="note">No scores yet.</p>');
       return;
     }
-    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak']]) {
+    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak'], ['rocket2', 'lb-rocket']]) {
       try { fill(id, boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill(id, '<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
     }
   }
   $('#btn-leaders').addEventListener('click', openLeaders);
+
+  /* ---------- Rocket Twos lobby: vs computer, host a table, or join one by code ---------- */
+  function placeText(n) { return ['1st', '2nd', '3rd'][n - 1] || n + 'th'; }
+  let lobbyRoom = null;
+  function dropLobby() { if (lobbyRoom) { lobbyRoom.close(); lobbyRoom = null; } }
+  function lobbyName() {
+    const el = $('#r2-name');
+    const n = UT.lb.clean(el ? el.value : UT.lb.savedName());
+    if (n) UT.lb.saveName(n);
+    return n;
+  }
+  function rocketLobby(msg) {
+    dropLobby();
+    if (current) toHub();
+    sheet('Rocket Twos', '<div class="r2-lobby">' +
+      '<p class="note">Three players, 10 games. Friends join your table with a 4-letter code; empty seats are filled by computer players.</p>' +
+      '<input id="r2-name" type="text" maxlength="' + UT.lb.nameMax + '" placeholder="Your nickname" autocomplete="nickname" value="' + esc(UT.lb.savedName()) + '" aria-label="Your nickname">' +
+      '<div class="r2-row"><button type="button" id="r2-host" class="hot">Host a table</button><button type="button" id="r2-solo">Play vs computer</button></div>' +
+      '<div class="r2-row"><input id="r2-code" type="text" maxlength="4" placeholder="Code" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button type="button" id="r2-join">Join table</button></div>' +
+      '<p class="note" id="r2-status">' + esc(msg || '') + '</p></div>', [
+      { label: 'Close', run: () => { dropLobby(); closeSheet(); } },
+    ]);
+    const status = $('#r2-status');
+    $('#r2-solo').addEventListener('click', () => { UT.sfx.tap(); lobbyName(); start('rocket2', { mode: 'solo' }); });
+    $('#r2-host').addEventListener('click', async () => {
+      UT.sfx.tap();
+      const name = lobbyName();
+      if (!name) { status.textContent = 'Type a nickname first.'; $('#r2-name').focus(); return; }
+      status.textContent = 'Opening a table…';
+      const room = new UT.Rocket2.HostRoom(name);
+      lobbyRoom = room;
+      try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = 'Couldn\'t open a table: ' + (e.message || e.type || 'network error'); } return; }
+      if (lobbyRoom !== room) return;
+      hostWaiting(room);
+    });
+    const join = async () => {
+      UT.sfx.tap();
+      const name = lobbyName();
+      const code = $('#r2-code').value.toUpperCase().replace(/[^A-Z]/g, '');
+      if (!name) { status.textContent = 'Type a nickname first.'; $('#r2-name').focus(); return; }
+      if (code.length !== 4) { status.textContent = 'Type the 4-letter code from the host\'s screen.'; $('#r2-code').focus(); return; }
+      status.textContent = 'Joining ' + code + '…';
+      const room = new UT.Rocket2.GuestRoom(name, code);
+      lobbyRoom = room;
+      try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = e.message; } return; }
+      if (lobbyRoom !== room) return;
+      guestWaiting(room);
+    };
+    $('#r2-join').addEventListener('click', join);
+    $('#r2-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); join(); } });
+  }
+  function seatsHtml(names) {
+    let h = '<div class="r2-seats">';
+    for (let i = 0; i < 3; i++) h += '<span>' + (names[i] ? esc(names[i]) + (i === 0 ? ' (host)' : '') : 'Open seat · a computer plays if nobody joins') + '</span>';
+    return h + '</div>';
+  }
+  function hostWaiting(room) {
+    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
+      { label: 'Start game', primary: true, run: () => { lobbyRoom = null; start('rocket2', { mode: 'host', room }); } },
+      { label: 'Cancel', run: () => rocketLobby() },
+    ]);
+    room.onLobby = (names) => { const el = $('#r2-seats'); if (el) { el.innerHTML = seatsHtml(names); fitSheet(); } if (names.length > 1) UT.sfx.select(); };
+  }
+  function guestWaiting(room) {
+    sheet('Table ' + room.code, '<div class="r2-lobby"><p class="note" id="r2-wait">Joining…</p><div id="r2-seats">' + seatsHtml([]) + '</div></div>', [
+      { label: 'Leave', run: () => rocketLobby() },
+    ]);
+    room.onLobby = (names) => {
+      const el = $('#r2-seats');
+      if (el) { el.innerHTML = seatsHtml(names); fitSheet(); }
+      const w = $('#r2-wait');
+      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…';
+    };
+    room.onMsg = (m) => {
+      if (m.t === 'full') rocketLobby('That table is full or already playing.');
+      else if (m.t === 'start' || m.t === 'view') { if (lobbyRoom === room) { lobbyRoom = null; start('rocket2', { mode: 'guest', room }); } }
+    };
+    room.onClosed = () => { if (lobbyRoom === room) rocketLobby('The host closed the table.'); };
+  }
 
   refreshBest();
   refreshChamps();

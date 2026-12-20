@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-ASSETS = ["css/style.css", "js/core.js", "js/swish.js", "js/pairoff.js", "js/fizz21.js", "js/streak21.js", "js/leaderboard-config.js", "js/leaderboard.js", "js/app.js"]
+ASSETS = ["css/style.css", "js/core.js", "js/swish.js", "js/pairoff.js", "js/fizz21.js", "js/streak21.js", "js/rocket2-rules.js", "js/rocket2.js", "js/leaderboard-config.js", "js/leaderboard.js", "js/app.js"]
 
 
 def stamp() -> str:
@@ -44,7 +44,7 @@ def build(fragment: bool) -> str:
         return "<script>\n" + (ROOT / m.group(1)).read_text(encoding="utf-8") + "</script>"
 
     html = html.replace('<script src="js/core.js">', '<script>window.UT_NO_SW = true;</script>\n<script src="js/core.js">')
-    html = re.sub(r'<script src="(js/[\w.]+)"></script>', inline, html)
+    html = re.sub(r'<script src="(js/[\w.-]+)"></script>', inline, html)
     if fragment:
         html = re.sub(r"<!doctype html>\s*", "", html, flags=re.I)
         html = re.sub(r"</?(html|head|body)[^>]*>\s*", "", html)
