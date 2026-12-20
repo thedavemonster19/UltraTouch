@@ -308,4 +308,20 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .art { max-height: 15vh; object-fit: cover; }
   .tile svg.art { height: 15vh; }
   .install { display: none; }
+  /* five games: two across with compact tiles (no blurb, short art); the last one spans the row */
+  .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile-rocket { grid-column: 1 / -1; }
+  .tile p:not(.champ) { display: none; }
+  .tile svg.art, .art { height: 11vh; max-height: 11vh; }
+  .tile-rocket svg.art { height: 11vh; }
+  .tile-body { gap: 6px; padding: 8px 10px 10px; }
+  .tile h2 { font-size: 17px; }
+  .players { min-height: 0; }
+  .players .label { font-size: 9px; letter-spacing: 0.06em; }
+  .pchip { width: 24px; height: 24px; font-size: 12px; }
+  .players { gap: 4px; }
+  .champ { font-size: 12px; }
+  .tile-foot { gap: 6px; }
+  .best { font-size: 11px; }
+  .play { padding: 7px 14px; font-size: 14px; }
 }
