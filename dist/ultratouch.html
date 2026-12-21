@@ -3495,6 +3495,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   const MATCH_GAMES = 10;
   const BASE_BET = 100;
   const TURN_TIME = 30;
+  const EXTRA_TIME = 15;
   const BOT_NAMES = ['Rita Bot', 'Chip Bot', 'Ace Bot', 'Duke Bot'];
   const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const ROOM_PREFIX = 'ultratouch-r2-';
@@ -3520,23 +3521,34 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       const deck = R.shuffledDeck(Math.random);
       this.hands = [];
       for (let i = 0; i < SEATS; i++) this.hands.push(deck.slice(i * HAND, (i + 1) * HAND).sort((a, b) => a - b));
-      /* 52 cards, 3 hands of 17: one card sits out each game */
-      if (this.lastWinner == null) {
-        let low = 99;
-        this.hands.forEach((h, i) => { if (h[0] < low) { low = h[0]; this.turn = i; } });
-        this.mustInclude = low;
-      } else {
-        this.turn = this.lastWinner;
-        this.mustInclude = null;
-      }
+      /* 51 cards dealt; whoever holds the 3♦ (or the lowest card, if the 3♦ is the one left over) may take the
+       * 52nd card or leave it. Game 1 is led by that player, with no need to play the 3♦; later games by the winner. */
+      let low = 99;
+      this.hands.forEach((h, i) => { if (h[0] < low) { low = h[0]; this.chooser = i; } });
+      this.extra = deck[51];
+      this.leader = this.lastWinner == null ? this.chooser : this.lastWinner;
+      this.mustInclude = null;
       this.table = null;
       this.lastAction = [null, null, null];
       this.rocket = 1;
-      this.phase = 'play';
+      this.phase = 'extra';
+      this.turn = this.chooser;
       this.results = null;
       this.ready = new Set();
+      this.deadline = Date.now() + EXTRA_TIME * 1000;
+      this.botAt = Date.now() + 900 + Math.random() * 700;
+      this.changed();
+    }
+
+    takeExtra(seat, take) {
+      if (this.phase !== 'extra' || seat !== this.chooser) return 'Not now';
+      if (take) this.hands[seat] = this.hands[seat].concat([this.extra]).sort((a, b) => a - b);
+      this.extraTaken = { seat, take: !!take, card: this.extra };
+      this.phase = 'play';
+      this.turn = this.leader;
       this.startTurn();
       this.changed();
+      return null;
     }
 
     startTurn() {
@@ -3549,6 +3561,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     /* returns null when accepted, or a reason */
     act(seat, a) {
       if (a.type === 'ready') return this.markReady(seat);
+      if (a.type === 'extra') return this.takeExtra(seat, a.take);
       if (this.phase !== 'play') return 'Not now';
       if (seat !== this.turn) return 'Not your turn';
       if (a.type === 'pass') {
@@ -3596,7 +3609,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       chips.forEach((c, i) => (this.seats[i].total += c));
       this.lastWinner = winner;
       this.phase = this.gameNo >= MATCH_GAMES ? 'over' : 'result';
-      this.results = { winner, left, pts, chips, rocket: this.rocket };
+      this.results = { winner, left, pts, chips, rocket: this.rocket, hands: this.hands.map((h) => h.slice()) };
       this.ready = new Set();
       this.resultAt = Date.now();
     }
@@ -3613,6 +3626,12 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       if (this.phase === 'result') {
         const humans = this.seats.map((s, i) => i).filter((i) => this.seats[i].kind !== 'bot');
         if (humans.every((i) => this.ready.has(i)) || now - this.resultAt > 20000) this.deal();
+        return;
+      }
+      if (this.phase === 'extra') {
+        const bot = this.seats[this.chooser].kind === 'bot';
+        if (bot && now >= this.botAt) this.takeExtra(this.chooser, botTakes(this.hands[this.chooser], this.extra));
+        else if (!bot && now > this.deadline) this.takeExtra(this.chooser, false);
         return;
       }
       if (this.phase !== 'play') return;
@@ -3650,10 +3669,18 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         turn: this.turn,
         timeLeft: Math.max(0, (this.deadline - Date.now()) / 1000),
         mustInclude: this.mustInclude,
+        chooser: this.chooser,
+        extra: this.phase === 'extra' ? this.extra : null,
+        extraTaken: this.phase === 'play' && this.extraTaken && this.table == null && this.hands.every((h) => h.length >= HAND) ? this.extraTaken : null,
         results: this.results,
         playStamp: this.playStamp || 0,
       };
     }
+  }
+
+  /* computer player takes the extra card when it's high or pairs up with the hand */
+  function botTakes(hand, card) {
+    return R.rank(card) >= 9 || hand.some((c) => R.rank(c) === R.rank(card));
   }
 
   /* computer player: dump low cards in big groups when leading; follow with the cheapest winning hand;
@@ -3915,9 +3942,18 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     resize(W, H) {
       this.W = W;
       this.H = H;
+      const cw = 80;
+      const ch = 112;
+      const handY = H - ch - 10;
+      const bh = 42;
+      const by = handY - 22 - 10 - bh;
+      const bw = 104;
+      const gap = 8;
+      const x0 = W - 14 - (bw * 4 + gap * 3);
+      const box = (k) => ({ x: x0 + k * (bw + gap), y: by, w: bw, h: bh });
       this.L = {
-        cw: 60, ch: 84, handY: H - 84 - 14, handX0: 22, handX1: W - 196,
-        btn: { x: W - 176, w: 160, play: H - 200, pass: H - 146, sort: H - 92, hint: H - 254 },
+        cw, ch, handY, handX0: 12, handX1: W - 12, rowY: by,
+        btn: { sort: box(0), hint: box(1), pass: box(2), play: box(3) },
       };
     }
 
@@ -3951,17 +3987,23 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       if (!v) return;
       const L = this.L;
       if (v.phase === 'result') { if (this.send({ type: 'ready' })) UT.sfx.tap(); return; }
-      if (v.phase === 'over') { if (this.overT > 1.2) this.finish(v); return; }
+      if (v.phase === 'over') { if (this.overT > 4.5) this.finish(v); else if (this.overT > 0.6) this.overT = 4; return; }
+      if (v.phase === 'extra') {
+        if (v.chooser !== v.mySeat || !this.extraBtns) return;
+        if (this.inBox(x, y, this.extraBtns.take)) { this.send({ type: 'extra', take: true }); UT.sfx.deal(); }
+        else if (this.inBox(x, y, this.extraBtns.leave)) { this.send({ type: 'extra', take: false }); UT.sfx.tap(); }
+        return;
+      }
       const B = L.btn;
-      if (this.inBox(x, y, { x: B.x, y: B.sort, w: B.w, h: 44 })) { this.sortBySuit = !this.sortBySuit; UT.sfx.tap(); return; }
-      if (this.inBox(x, y, { x: B.x, y: B.hint, w: B.w, h: 44 })) { this.hint(v); return; }
+      if (this.inBox(x, y, B.sort)) { this.sortBySuit = !this.sortBySuit; UT.sfx.tap(); return; }
+      if (this.inBox(x, y, B.hint)) { this.hint(v); return; }
       const myTurn = v.turn === v.mySeat;
-      if (this.inBox(x, y, { x: B.x, y: B.play, w: B.w, h: 46 })) {
+      if (this.inBox(x, y, B.play)) {
         if (!myTurn) { this.flash('Wait for your turn'); return; }
         if (this.send({ type: 'play', cards: [...this.sel] })) { this.sel.clear(); UT.sfx.deal(); }
         return;
       }
-      if (this.inBox(x, y, { x: B.x, y: B.pass, w: B.w, h: 44 })) {
+      if (this.inBox(x, y, B.pass)) {
         if (!myTurn) { this.flash('Wait for your turn'); return; }
         if (this.send({ type: 'pass' })) { this.sel.clear(); UT.sfx.tap(); }
         return;
@@ -4065,11 +4107,12 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       this.drawButtons(g, v);
       this.popups.draw(g);
       if (this.msgT > 0) {
+        const my = this.L.rowY - 30;
         g.globalAlpha = Math.min(1, this.msgT);
         g.fillStyle = 'rgba(7,11,22,0.85)';
-        D.rrect(g, W / 2 - 200, H - 190, 400, 34, 17);
+        D.rrect(g, W / 2 - 200, my - 17, 400, 34, 17);
         g.fill();
-        D.text(g, this.msg, W / 2, H - 172, 14, C.amber, { weight: 800 });
+        D.text(g, this.msg, W / 2, my, 14, C.amber, { weight: 800 });
         g.globalAlpha = 1;
       }
       if (this.hostGone && v.phase !== 'over') {
@@ -4078,8 +4121,9 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         D.text(g, 'The host left or lost signal. Tap pause → Leave table.', W / 2, y + 92, 14, '#fff', { weight: 700 });
         return;
       }
-      if (v.phase === 'result') this.drawResults(g, v);
-      if (v.phase === 'over') this.drawFinal(g, v);
+      if (v.phase === 'extra') this.drawExtra(g, v);
+      if (v.phase === 'result' || (v.phase === 'over' && (this.overT || 0) < 4)) this.drawResults(g, v);
+      else if (v.phase === 'over') this.drawFinal(g, v);
     }
 
     drawRocket(g, v) {
@@ -4150,14 +4194,17 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     drawTable(g, v) {
       if (!v.table) {
         const leader = v.players[v.turn];
-        if (v.phase === 'play') D.text(g, (v.turn === v.mySeat ? 'Your lead' : leader.name + ' leads') + (v.mustInclude != null ? ' · must include ' + R.label(v.mustInclude) : ''), this.W / 2, this.H * 0.4, 16, 'rgba(243,238,227,0.8)', { weight: 800 });
+        if (v.phase !== 'play') return;
+        D.text(g, v.turn === v.mySeat ? 'Your lead: play anything' : leader.name + ' leads', this.W / 2, this.H * 0.36, 16, 'rgba(243,238,227,0.8)', { weight: 800 });
+        const t = v.extraTaken;
+        if (t) D.text(g, (t.seat === v.mySeat ? 'You' : v.players[t.seat].name) + (t.take ? ' took the extra card' : ' left the extra card') + (t.take && t.seat !== v.mySeat ? '' : ' (' + R.label(t.card) + ')'), this.W / 2, this.H * 0.36 + 26, 13, C.dim, { weight: 800 });
         return;
       }
       const cards = v.table.cards;
       const cw = 58;
       const step = 34;
       const x0 = this.W / 2 - (cw + step * (cards.length - 1)) / 2;
-      const y = this.H * 0.4 - 50;
+      const y = this.H * 0.36 - 62;
       cards.forEach((c, k) => this.drawCard(g, c, x0 + k * step, y, cw, 82, {}));
       const name = R.NAMES[v.table.type] || v.table.type;
       D.text(g, v.players[v.table.seat].name + ': ' + name + (v.table.boost > 1 ? '  ·  ROCKET ×' + v.table.boost : ''), this.W / 2, y + 100, 14, v.table.boost > 1 ? C.amber : '#fff', { weight: 800 });
@@ -4165,14 +4212,14 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
     drawMe(g, v) {
       const p = v.players[v.mySeat];
-      const x = 46;
-      const y = this.L.handY - 58;
-      const active = v.phase === 'play' && v.turn === v.mySeat;
-      this.avatar(g, x, y, p, active, v.timeLeft / TURN_TIME);
+      const x = 42;
+      const y = this.L.rowY + 14;
+      const active = (v.phase === 'play' || v.phase === 'extra') && v.turn === v.mySeat;
+      this.avatar(g, x, y, p, active, v.timeLeft / (v.phase === 'extra' ? EXTRA_TIME : TURN_TIME));
       D.text(g, p.name + '  ' + (p.total >= 0 ? '+' : '') + p.total.toLocaleString(), x + 36, y - 8, 13, '#fff', { align: 'left', weight: 800 });
-      const status = v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
+      const status = v.phase === 'extra' ? (v.chooser === v.mySeat ? 'Take the extra card?' : v.players[v.chooser].name + ' is deciding') : v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
       D.text(g, status, x + 36, y + 12, 13, active ? C.amber : 'rgba(243,238,227,0.7)', { align: 'left', weight: 800 });
-      if (p.last === 'pass') this.bubble(g, x, y - 42, 'PASS');
+      if (p.last === 'pass') this.bubble(g, x + 70, y - 34, 'PASS');
     }
 
     drawHand(g, v) {
@@ -4186,17 +4233,17 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       const sel = [...this.sel];
       const h = sel.length ? R.classify(sel) : null;
       const legal = myTurn && h && (v.mustInclude == null || sel.includes(v.mustInclude)) && (!v.table || R.beats(h, { size: v.table.cards.length, type: v.table.type, key: R.classify(v.table.cards).key }));
-      const btn = (y, hgt, text, fill, on, sub) => {
+      const btn = (b, text, fill, on, sub) => {
         g.fillStyle = on ? fill : 'rgba(255,255,255,0.12)';
-        D.rrect(g, B.x, y, B.w, hgt, 12);
+        D.rrect(g, b.x, b.y, b.w, b.h, 12);
         g.fill();
-        D.text(g, text, B.x + B.w / 2, y + hgt / 2 + (sub ? -5 : 1), 16, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { family: UT.font.display, weight: 400 });
-        if (sub) D.text(g, sub, B.x + B.w / 2, y + hgt / 2 + 12, 10, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { weight: 800 });
+        D.text(g, text, b.x + b.w / 2, b.y + b.h / 2 + (sub ? -6 : 1), 15, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { family: UT.font.display, weight: 400 });
+        if (sub) D.text(g, sub, b.x + b.w / 2, b.y + b.h / 2 + 11, 9, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { weight: 800 });
       };
-      btn(B.hint, 44, 'HINT', '#58b4ff', myTurn, '');
-      btn(B.play, 46, 'PLAY', C.amber, legal, h ? (R.NAMES[h.type] || '') + (R.rocketOf(h) > 1 ? ' · rocket ×' + R.rocketOf(h) : '') : sel.length ? 'not a hand' : 'pick cards');
-      btn(B.pass, 44, 'PASS', C.coral, myTurn && !!v.table, '');
-      btn(B.sort, 44, this.sortBySuit ? 'SORT: SUIT' : 'SORT: RANK', '#c792ea', true, '');
+      btn(B.sort, this.sortBySuit ? 'BY SUIT' : 'BY RANK', '#c792ea', true, 'sort');
+      btn(B.hint, 'HINT', '#58b4ff', myTurn, '');
+      btn(B.pass, 'PASS', C.coral, myTurn && !!v.table, '');
+      btn(B.play, 'PLAY', C.amber, legal, h ? (R.NAMES[h.type] || '') + (R.rocketOf(h) > 1 ? ' ×' + R.rocketOf(h) : '') : sel.length ? 'not a hand' : 'pick cards');
     }
 
     drawCard(g, c, x, y, w, h, o) {
@@ -4246,23 +4293,48 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
     drawResults(g, v) {
       const r = v.results;
-      const { x, y } = this.panel(g, 600, 300);
+      const PW = Math.min(this.W - 24, 700);
+      const { x, y } = this.panel(g, PW, 440);
       const cx = this.W / 2;
-      D.text(g, v.players[r.winner].name.toUpperCase() + ' WINS GAME ' + v.gameNo, cx, y + 36, 24, C.amber, { family: UT.font.display, weight: 400 });
-      D.text(g, 'cards left × rocket ×' + r.rocket + ' × bet ' + BASE_BET, cx, y + 64, 12, C.dim, { weight: 800 });
-      const cols = [x + 30, x + 230, x + 330, x + 450];
-      ['PLAYER', 'CARDS LEFT', 'POINTS', 'CHIPS'].forEach((t, k) => D.text(g, t, cols[k], y + 96, 11, C.dim, { align: k ? 'center' : 'left', weight: 800 }));
+      D.text(g, v.players[r.winner].name.toUpperCase() + ' WINS GAME ' + v.gameNo, cx, y + 32, 24, C.amber, { family: UT.font.display, weight: 400 });
+      D.text(g, '1 point per card left, settled between each pair of players × rocket ×' + r.rocket + ' × bet ' + BASE_BET, cx, y + 58, 12, C.dim, { weight: 800 });
+      const cols = [x + 24, x + PW * 0.42, x + PW * 0.56, x + PW * 0.72];
+      ['PLAYER', 'CARDS LEFT', 'POINTS', 'CHIPS'].forEach((t, k) => D.text(g, t, cols[k], y + 86, 11, C.dim, { align: k ? 'center' : 'left', weight: 800 }));
       v.players.forEach((p, i) => {
-        const ry = y + 128 + i * 34;
+        const ry = y + 112 + i * 100;
+        const left = (r.hands && r.hands[i]) || [];
+        const step = left.length > 1 ? Math.min(30, (PW - 48 - 44) / (left.length - 1)) : 0;
+        left.forEach((c, k) => this.drawCard(g, c, x + 24 + k * step, ry + 16, 44, 62, {}));
+        if (!left.length) D.text(g, 'Out of cards', x + 24, ry + 46, 13, C.mint, { align: 'left', weight: 800 });
         const me = i === v.mySeat;
         D.text(g, p.name + (i === r.winner ? '  ★' : '') + (p.ready ? '  ✓' : ''), cols[0], ry, 15, me ? C.amber : '#fff', { align: 'left', weight: 800 });
         D.text(g, String(r.left[i]), cols[1], ry, 15, '#fff', { weight: 800 });
         D.text(g, (r.pts[i] > 0 ? '+' : '') + r.pts[i], cols[2], ry, 15, '#fff', { weight: 800 });
         D.text(g, (r.chips[i] > 0 ? '+' : '') + r.chips[i].toLocaleString(), cols[3], ry, 15, r.chips[i] >= 0 ? C.mint : C.coral, { weight: 800 });
-        D.text(g, 'total ' + p.total.toLocaleString(), x + 570, ry, 12, C.dim, { align: 'right', weight: 700 });
+        D.text(g, 'total ' + p.total.toLocaleString(), x + PW - 24, ry, 12, C.dim, { align: 'right', weight: 700 });
       });
       const waiting = v.players.some((p) => p.kind === 'human' && !p.ready) && v.players[v.mySeat].ready;
-      D.text(g, waiting ? 'Waiting for the others…' : 'TAP FOR THE NEXT GAME', cx, y + 272, 15, C.amber, { weight: 800 });
+      D.text(g, v.phase === 'over' ? 'FINAL GAME' : waiting ? 'Waiting for the others…' : 'TAP FOR THE NEXT GAME', cx, y + 424, 15, C.amber, { weight: 800 });
+    }
+
+    drawExtra(g, v) {
+      const { x, y } = this.panel(g, 380, 230);
+      const cx = this.W / 2;
+      const mine = v.chooser === v.mySeat;
+      D.text(g, 'EXTRA CARD', cx, y + 30, 22, C.amber, { family: UT.font.display, weight: 400 });
+      D.text(g, mine ? 'You hold the lowest card. Take this one too?' : v.players[v.chooser].name + ' holds the lowest card and may take it', cx, y + 56, 12, '#fff', { weight: 800 });
+      this.drawCard(g, v.extra, cx - 30, y + 72, 60, 84, {});
+      this.extraBtns = null;
+      if (mine) {
+        const take = { x: cx - 150, y: y + 172, w: 140, h: 42 };
+        const leave = { x: cx + 10, y: y + 172, w: 140, h: 42 };
+        this.extraBtns = { take, leave };
+        g.fillStyle = C.amber; D.rrect(g, take.x, take.y, take.w, take.h, 12); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.15)'; D.rrect(g, leave.x, leave.y, leave.w, leave.h, 12); g.fill();
+        D.text(g, 'TAKE IT', take.x + take.w / 2, take.y + 22, 15, '#0a2b2f', { family: UT.font.display, weight: 400 });
+        D.text(g, 'LEAVE IT', leave.x + leave.w / 2, leave.y + 22, 15, '#fff', { family: UT.font.display, weight: 400 });
+        D.text(g, Math.ceil(v.timeLeft) + 's', x + 356, y + 30, 13, C.dim, { align: 'right', weight: 800 });
+      } else D.text(g, 'Waiting…', cx, y + 194, 14, C.dim, { weight: 800 });
     }
 
     drawFinal(g, v) {
@@ -4276,7 +4348,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         D.text(g, '#' + (k + 1) + '  ' + r.p.name, x + 40, ry, 18, r.i === v.mySeat ? C.amber : '#fff', { align: 'left', weight: 800 });
         D.text(g, (r.p.total > 0 ? '+' : '') + r.p.total.toLocaleString(), x + 480, ry, 18, r.p.total >= 0 ? C.mint : C.coral, { align: 'right', family: UT.font.display, weight: 400 });
       });
-      if ((this.overT || 0) > 1.2) D.text(g, 'TAP TO CONTINUE', cx, y + 252, 15, C.amber, { weight: 800 });
+      if ((this.overT || 0) > 4.5) D.text(g, 'TAP TO CONTINUE', cx, y + 252, 15, C.amber, { weight: 800 });
     }
   }
 
