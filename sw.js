@@ -1,5 +1,5 @@
 /* Offline cache for UltraTouch. Bump VERSION when shipping changes. */
-const VERSION = 'ut-82ef36107a';
+const VERSION = 'ut-a21783b03c';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/swish.js', 'js/pairoff.js', 'js/fizz21.js', 'js/streak21.js', 'js/rocket2-rules.js', 'js/rocket2.js', 'js/leaderboard-config.js', 'js/leaderboard.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {

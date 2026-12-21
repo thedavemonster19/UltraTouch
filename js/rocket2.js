@@ -468,13 +468,13 @@
       const handY = H - ch - 10;
       const bh = 42;
       const by = handY - 22 - 10 - bh;
-      const bw = 104;
-      const gap = 8;
-      const x0 = W - 14 - (bw * 4 + gap * 3);
+      const bw = 120;
+      const gap = 10;
+      const x0 = W - 14 - (bw * 3 + gap * 2);
       const box = (k) => ({ x: x0 + k * (bw + gap), y: by, w: bw, h: bh });
       this.L = {
         cw, ch, handY, handX0: 12, handX1: W - 12, rowY: by,
-        btn: { sort: box(0), hint: box(1), pass: box(2), play: box(3) },
+        btn: { sort: box(0), pass: box(1), play: box(2) },
       };
     }
 
@@ -517,7 +517,6 @@
       }
       const B = L.btn;
       if (this.inBox(x, y, B.sort)) { this.sortBySuit = !this.sortBySuit; UT.sfx.tap(); return; }
-      if (this.inBox(x, y, B.hint)) { this.hint(v); return; }
       const myTurn = v.turn === v.mySeat;
       if (this.inBox(x, y, B.play)) {
         if (!myTurn) { this.flash('Wait for your turn'); return; }
@@ -539,18 +538,6 @@
           return;
         }
       }
-    }
-
-    /* select the cheapest hand that's legal right now */
-    hint(v) {
-      const all = R.allHands(v.hand);
-      let ok = all;
-      if (v.mustInclude != null) ok = ok.filter((h) => h.cards.includes(v.mustInclude));
-      if (v.table) ok = ok.filter((h) => R.beats(h, { size: v.table.cards.length, type: v.table.type, key: R.classify(v.table.cards).key }));
-      ok.sort((a, b) => (v.table ? a.key - b.key : b.size - a.size || a.key - b.key));
-      this.sel = new Set(ok.length ? ok[0].cards : []);
-      if (!ok.length) this.flash('Nothing beats it: pass');
-      UT.sfx.select();
     }
 
     finish(v) {
@@ -762,7 +749,6 @@
         if (sub) D.text(g, sub, b.x + b.w / 2, b.y + b.h / 2 + 11, 9, on ? '#0a2b2f' : 'rgba(255,255,255,0.5)', { weight: 800 });
       };
       btn(B.sort, this.sortBySuit ? 'BY SUIT' : 'BY RANK', '#c792ea', true, 'sort');
-      btn(B.hint, 'HINT', '#58b4ff', myTurn, '');
       btn(B.pass, 'PASS', C.coral, myTurn && !!v.table, '');
       btn(B.play, 'PLAY', C.amber, legal, h ? (R.NAMES[h.type] || '') + (R.rocketOf(h) > 1 ? ' ×' + R.rocketOf(h) : '') : sel.length ? 'not a hand' : 'pick cards');
     }
