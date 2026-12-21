@@ -35,15 +35,26 @@
     const m = counts(cs);
     const flush = cs.every((c) => suit(c) === suit(cs[0]));
     const ranks = cs.map(rank);
-    /* straights run 3…A; the 2 can't be part of one */
-    const straight = m.size === 5 && ranks[4] - ranks[0] === 4 && ranks[4] <= 11;
     const top = cs[4];
-    if (straight && flush) return { type: rank(top) === 11 ? 'royal' : 'straightflush', size: 5, key: FIVE.straightflush * 100 + top, cards: cs };
+    /* straights, low to high: A-2-3-4-5 (weakest), 3-4-5-6-7 … 10-J-Q-K-A, then 2-3-4-5-6 (strongest).
+     * No wrapping past the 2 (J-Q-K-A-2, Q-K-A-2-3, K-A-2-3-4 aren't straights). Ties go to the suit of the
+     * deciding card: the 5 in A-2-3-4-5, the 2 in 2-3-4-5-6, otherwise the top card. */
+    let seq = -1;
+    let decider = top;
+    if (m.size === 5) {
+      const has = (r) => ranks.includes(r);
+      if (ranks[4] - ranks[0] === 4 && ranks[4] <= 11) seq = ranks[4] - 3;
+      else if (has(11) && has(12) && has(0) && has(1) && has(2)) { seq = 0; decider = cs.find((c) => rank(c) === 2); }
+      else if (has(12) && has(0) && has(1) && has(2) && has(3)) { seq = 9; decider = cs.find((c) => rank(c) === 12); }
+    }
+    const straight = seq >= 0;
+    const skey = seq * 4 + suit(decider);
+    if (straight && flush) return { type: seq === 8 ? 'royal' : 'straightflush', size: 5, key: FIVE.straightflush * 100 + skey, cards: cs };
     const groups = [...m.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
     if (groups[0][1] === 4) return { type: 'quads', size: 5, key: FIVE.quads * 100 + groups[0][0], cards: cs };
     if (groups[0][1] === 3 && groups[1][1] === 2) return { type: 'fullhouse', size: 5, key: FIVE.fullhouse * 100 + groups[0][0], cards: cs };
     if (flush) return { type: 'flush', size: 5, key: FIVE.flush * 100 + top, cards: cs };
-    if (straight) return { type: 'straight', size: 5, key: FIVE.straight * 100 + top, cards: cs };
+    if (straight) return { type: 'straight', size: 5, key: FIVE.straight * 100 + skey, cards: cs };
     return null;
   }
 

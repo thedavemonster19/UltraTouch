@@ -74,6 +74,8 @@
       if (this.phase !== 'extra' || seat !== this.chooser) return 'Not now';
       if (take) this.hands[seat] = this.hands[seat].filter((c) => c !== 0).concat([this.extra]).sort((a, b) => a - b);
       this.extraTaken = { seat, take: !!take, card: this.extra };
+      /* game 1: swapping away the 3♦ gives up the first play to the next player */
+      if (take && this.lastWinner == null) this.leader = (seat + 1) % SEATS;
       this.phase = 'play';
       this.turn = this.leader;
       this.startTurn();
