@@ -60,8 +60,8 @@
    * four of a kind and a royal flush quadruple it. Other straight flushes double it (our call). */
   function rocketOf(h) {
     if (!h) return 1;
-    if (h.type === 'quads' || h.type === 'royal') return 4;
-    if (h.type === 'fullhouse' || h.type === 'triple' || h.type === 'straightflush') return 2;
+    if (h.type === 'quads' || h.type === 'royal' || h.type === 'straightflush') return 4;
+    if (h.type === 'fullhouse' || h.type === 'triple') return 2;
     if (h.type === 'pair' && rank(h.cards[0]) >= 11) return 2; /* AA or 22 */
     return 1;
   }
@@ -96,9 +96,13 @@
 
   /* pairwise settlement from cards left: everyone settles the difference in cards held with everyone else
    * (matches the app's results screens: 0/3/8 cards -> +11/+2/-13) */
+  /* penalty points for the cards left in a hand: 1 each, an ace 2, a two 3 (holding back big cards costs more) */
+  function cardPoints(c) { const r = rank(c); return r === 12 ? 3 : r === 11 ? 2 : 1; }
+  function penalty(hand) { return hand.reduce((s, c) => s + cardPoints(c), 0); }
+
   function settle(cardsLeft) {
     return cardsLeft.map((mine, i) => cardsLeft.reduce((s, theirs, j) => (j === i ? s : s + (theirs - mine)), 0));
   }
 
-  root.R2 = { RANKS, SUITS, NAMES, rank, suit, label, classify, beats, rocketOf, ROCKET_CAP, shuffledDeck, allHands, settle };
+  root.R2 = { RANKS, SUITS, NAMES, rank, suit, label, classify, beats, rocketOf, ROCKET_CAP, shuffledDeck, allHands, settle, cardPoints, penalty };
 })(typeof window !== 'undefined' ? window : globalThis);

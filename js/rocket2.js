@@ -42,8 +42,9 @@
       const deck = R.shuffledDeck(Math.random);
       this.hands = [];
       for (let i = 0; i < SEATS; i++) this.hands.push(deck.slice(i * HAND, (i + 1) * HAND).sort((a, b) => a - b));
-      /* 51 cards dealt; whoever holds the 3♦ (or the lowest card, if the 3♦ is the one left over) may take the
-       * 52nd card or leave it. Game 1 is led by that player, with no need to play the 3♦; later games by the winner. */
+      /* 51 cards dealt; whoever holds the 3♦ may swap it for the 52nd card (face up) or keep it. If the 3♦ is the
+       * card left over there's no swap, and the lowest card dealt marks the first leader. Game 1 is led by that
+       * player, with no need to play the 3♦; later games by the winner. */
       let low = 99;
       this.hands.forEach((h, i) => { if (h[0] < low) { low = h[0]; this.chooser = i; } });
       this.extra = deck[51];
@@ -52,18 +53,26 @@
       this.table = null;
       this.lastAction = [null, null, null];
       this.rocket = 1;
-      this.phase = 'extra';
-      this.turn = this.chooser;
+      this.blame = null;
       this.results = null;
       this.ready = new Set();
-      this.deadline = Date.now() + EXTRA_TIME * 1000;
-      this.botAt = Date.now() + 900 + Math.random() * 700;
+      this.extraTaken = null;
+      if (this.extra === 0) {
+        this.phase = 'play';
+        this.turn = this.leader;
+        this.startTurn();
+      } else {
+        this.phase = 'extra';
+        this.turn = this.chooser;
+        this.deadline = Date.now() + EXTRA_TIME * 1000;
+        this.botAt = Date.now() + 900 + Math.random() * 700;
+      }
       this.changed();
     }
 
     takeExtra(seat, take) {
       if (this.phase !== 'extra' || seat !== this.chooser) return 'Not now';
-      if (take) this.hands[seat] = this.hands[seat].concat([this.extra]).sort((a, b) => a - b);
+      if (take) this.hands[seat] = this.hands[seat].filter((c) => c !== 0).concat([this.extra]).sort((a, b) => a - b);
       this.extraTaken = { seat, take: !!take, card: this.extra };
       this.phase = 'play';
       this.turn = this.leader;
@@ -87,6 +96,7 @@
       if (seat !== this.turn) return 'Not your turn';
       if (a.type === 'pass') {
         if (!this.table) return 'You lead: play something';
+        this.checkBlock(seat, null);
         this.lastAction[seat] = 'pass';
         this.advance();
         this.changed();
@@ -99,6 +109,7 @@
       if (!h) return 'That isn\'t a hand';
       if (this.mustInclude != null && !cards.includes(this.mustInclude)) return 'First play must include ' + R.label(this.mustInclude);
       if (this.table && !R.beats(h, this.table.h)) return this.table.h.size !== h.size ? 'Play ' + this.table.h.size + ' card' + (this.table.h.size > 1 ? 's' : '') : 'Doesn\'t beat the table';
+      this.checkBlock(seat, h);
       this.hands[seat] = hand.filter((c) => !cards.includes(c));
       const boost = R.rocketOf(h);
       this.rocket = Math.min(R.ROCKET_CAP, this.rocket * boost);
@@ -113,24 +124,47 @@
       return null;
     }
 
+    /* when the next player is down to one card, you must block with your highest single: lead a combination or
+     * your top card, and on a single, beat it with your top card if you can. If you don't and that player goes out,
+     * you pay everyone's losses for the game. */
+    checkBlock(seat, h) {
+      const next = (seat + 1) % SEATS;
+      if (this.hands[next].length !== 1) return;
+      const hand = this.hands[seat];
+      const top = hand[hand.length - 1];
+      let failed = false;
+      if (!this.table) failed = !!h && h.size === 1 && h.cards[0] !== top;
+      else if (this.table.h.size === 1 && top > this.table.h.cards[0]) failed = !h || h.cards[0] !== top;
+      if (failed) this.blame = { seat, victim: next };
+    }
+
     advance() {
       this.turn = (this.turn + 1) % SEATS;
       /* everyone else passed: the table clears and the last player leads */
       if (this.table && this.turn === this.table.seat) {
         this.table = null;
         this.lastAction = [null, null, null];
+        if (this.blame && this.turn !== this.blame.victim) this.blame = null;
       }
       this.startTurn();
     }
 
     endGame(winner) {
       const left = this.hands.map((h) => h.length);
-      const pts = R.settle(left);
+      const pen = this.hands.map((h) => R.penalty(h));
+      const pts = R.settle(pen);
       const chips = pts.map((p) => p * this.rocket * BASE_BET);
+      /* didn't block the player who went out: pay the other loser's chips too */
+      const blame = this.blame && this.blame.victim === winner ? this.blame.seat : null;
+      if (blame != null) {
+        chips.forEach((c, i) => {
+          if (i !== blame && i !== winner && c < 0) { chips[blame] += c; chips[i] = 0; pts[blame] += pts[i]; pts[i] = 0; }
+        });
+      }
       chips.forEach((c, i) => (this.seats[i].total += c));
       this.lastWinner = winner;
       this.phase = this.gameNo >= MATCH_GAMES ? 'over' : 'result';
-      this.results = { winner, left, pts, chips, rocket: this.rocket, hands: this.hands.map((h) => h.slice()) };
+      this.results = { winner, left, pen, pts, chips, blame, rocket: this.rocket, hands: this.hands.map((h) => h.slice()) };
       this.ready = new Set();
       this.resultAt = Date.now();
     }
@@ -151,7 +185,7 @@
       }
       if (this.phase === 'extra') {
         const bot = this.seats[this.chooser].kind === 'bot';
-        if (bot && now >= this.botAt) this.takeExtra(this.chooser, botTakes(this.hands[this.chooser], this.extra));
+        if (bot && now >= this.botAt) this.takeExtra(this.chooser, botTakes(this.extra));
         else if (!bot && now > this.deadline) this.takeExtra(this.chooser, false);
         return;
       }
@@ -169,7 +203,16 @@
     }
 
     botMove(seat) {
-      const move = botChoose(this.hands[seat], this.table, this.mustInclude, Math.min(...this.hands.filter((_, i) => i !== seat).map((h) => h.length)));
+      const hand = this.hands[seat];
+      const top = hand[hand.length - 1];
+      const nextOnOne = this.hands[(seat + 1) % SEATS].length === 1;
+      /* block when the next player is on one card */
+      if (nextOnOne && this.table && this.table.h.size === 1) {
+        if (top > this.table.h.cards[0]) this.act(seat, { type: 'play', cards: [top] });
+        else this.act(seat, { type: 'pass' });
+        return;
+      }
+      const move = botChoose(hand, this.table, this.mustInclude, Math.min(...this.hands.filter((_, i) => i !== seat).map((h) => h.length)), nextOnOne);
       if (move && !this.act(seat, { type: 'play', cards: move.cards })) return;
       if (this.table) this.act(seat, { type: 'pass' });
       else this.act(seat, { type: 'play', cards: [this.mustInclude != null ? this.mustInclude : this.hands[seat][0]] });
@@ -200,13 +243,13 @@
   }
 
   /* computer player takes the extra card when it's high or pairs up with the hand */
-  function botTakes(hand, card) {
-    return R.rank(card) >= 9 || hand.some((c) => R.rank(c) === R.rank(card));
+  function botTakes(card) {
+    return R.rank(card) >= 3;
   }
 
   /* computer player: dump low cards in big groups when leading; follow with the cheapest winning hand;
    * hold 2s and AA/22 unless someone is close to going out */
-  function botChoose(hand, table, mustInclude, minOpp) {
+  function botChoose(hand, table, mustInclude, minOpp, nextOnOne) {
     const all = R.allHands(hand);
     if (table) {
       const options = all.filter((h) => R.beats(h, table.h)).sort((a, b) => a.key - b.key);
@@ -223,7 +266,7 @@
       const withLow = all.filter((h) => h.cards.includes(low));
       if (withLow.length) pool = withLow;
     }
-    if (minOpp === 1) {
+    if (minOpp === 1 || nextOnOne) {
       const multi = pool.filter((h) => h.size > 1);
       if (multi.length) pool = multi;
       else return all.filter((h) => h.size === 1).sort((a, b) => b.key - a.key)[0];
@@ -705,7 +748,7 @@
         if (v.phase !== 'play') return;
         D.text(g, v.turn === v.mySeat ? 'Your lead: play anything' : leader.name + ' leads', this.W / 2, this.H * 0.36, 16, 'rgba(243,238,227,0.8)', { weight: 800 });
         const t = v.extraTaken;
-        if (t) D.text(g, (t.seat === v.mySeat ? 'You' : v.players[t.seat].name) + (t.take ? ' took the extra card' : ' left the extra card') + (t.take && t.seat !== v.mySeat ? '' : ' (' + R.label(t.card) + ')'), this.W / 2, this.H * 0.36 + 26, 13, C.dim, { weight: 800 });
+        if (t) D.text(g, (t.seat === v.mySeat ? 'You' : v.players[t.seat].name) + (t.take ? ' swapped the 3♦ for the ' + R.label(t.card) : ' kept the 3♦ (left the ' + R.label(t.card) + ')'), this.W / 2, this.H * 0.36 + 26, 13, C.dim, { weight: 800 });
         return;
       }
       const cards = v.table.cards;
@@ -725,7 +768,7 @@
       const active = (v.phase === 'play' || v.phase === 'extra') && v.turn === v.mySeat;
       this.avatar(g, x, y, p, active, v.timeLeft / (v.phase === 'extra' ? EXTRA_TIME : TURN_TIME));
       D.text(g, p.name + '  ' + (p.total >= 0 ? '+' : '') + p.total.toLocaleString(), x + 36, y - 8, 13, '#fff', { align: 'left', weight: 800 });
-      const status = v.phase === 'extra' ? (v.chooser === v.mySeat ? 'Take the extra card?' : v.players[v.chooser].name + ' is deciding') : v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
+      const status = v.phase === 'extra' ? (v.chooser === v.mySeat ? 'Swap your 3♦?' : v.players[v.chooser].name + ' is deciding') : v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
       D.text(g, status, x + 36, y + 12, 13, active ? C.amber : 'rgba(243,238,227,0.7)', { align: 'left', weight: 800 });
       if (p.last === 'pass') this.bubble(g, x + 70, y - 34, 'PASS');
     }
@@ -804,9 +847,9 @@
       const { x, y } = this.panel(g, PW, 440);
       const cx = this.W / 2;
       D.text(g, v.players[r.winner].name.toUpperCase() + ' WINS GAME ' + v.gameNo, cx, y + 32, 24, C.amber, { family: UT.font.display, weight: 400 });
-      D.text(g, '1 point per card left, settled between each pair of players × rocket ×' + r.rocket + ' × bet ' + BASE_BET, cx, y + 58, 12, C.dim, { weight: 800 });
+      D.text(g, r.blame != null ? v.players[r.blame].name + ' didn\'t block ' + v.players[r.winner].name + '\'s last card: pays for everyone' : 'Penalty: 1 per card left, A = 2, 2 = 3 · settled between each pair × rocket ×' + r.rocket + ' × bet ' + BASE_BET, cx, y + 58, 12, r.blame != null ? C.coral : C.dim, { weight: 800 });
       const cols = [x + 24, x + PW * 0.42, x + PW * 0.56, x + PW * 0.72];
-      ['PLAYER', 'CARDS LEFT', 'POINTS', 'CHIPS'].forEach((t, k) => D.text(g, t, cols[k], y + 86, 11, C.dim, { align: k ? 'center' : 'left', weight: 800 }));
+      ['PLAYER', 'PENALTY', 'POINTS', 'CHIPS'].forEach((t, k) => D.text(g, t, cols[k], y + 86, 11, C.dim, { align: k ? 'center' : 'left', weight: 800 }));
       v.players.forEach((p, i) => {
         const ry = y + 112 + i * 100;
         const left = (r.hands && r.hands[i]) || [];
@@ -815,7 +858,7 @@
         if (!left.length) D.text(g, 'Out of cards', x + 24, ry + 46, 13, C.mint, { align: 'left', weight: 800 });
         const me = i === v.mySeat;
         D.text(g, p.name + (i === r.winner ? '  ★' : '') + (p.ready ? '  ✓' : ''), cols[0], ry, 15, me ? C.amber : '#fff', { align: 'left', weight: 800 });
-        D.text(g, String(r.left[i]), cols[1], ry, 15, '#fff', { weight: 800 });
+        D.text(g, r.pen ? String(r.pen[i]) : String(r.left[i]), cols[1], ry, 15, '#fff', { weight: 800 });
         D.text(g, (r.pts[i] > 0 ? '+' : '') + r.pts[i], cols[2], ry, 15, '#fff', { weight: 800 });
         D.text(g, (r.chips[i] > 0 ? '+' : '') + r.chips[i].toLocaleString(), cols[3], ry, 15, r.chips[i] >= 0 ? C.mint : C.coral, { weight: 800 });
         D.text(g, 'total ' + p.total.toLocaleString(), x + PW - 24, ry, 12, C.dim, { align: 'right', weight: 700 });
@@ -828,8 +871,8 @@
       const { x, y } = this.panel(g, 380, 230);
       const cx = this.W / 2;
       const mine = v.chooser === v.mySeat;
-      D.text(g, 'EXTRA CARD', cx, y + 30, 22, C.amber, { family: UT.font.display, weight: 400 });
-      D.text(g, mine ? 'You hold the lowest card. Take this one too?' : v.players[v.chooser].name + ' holds the lowest card and may take it', cx, y + 56, 12, '#fff', { weight: 800 });
+      D.text(g, 'SWAP CARD', cx, y + 30, 22, C.amber, { family: UT.font.display, weight: 400 });
+      D.text(g, mine ? 'You have the 3♦. Swap it for this card?' : v.players[v.chooser].name + ' has the 3♦ and may swap it for this card', cx, y + 56, 12, '#fff', { weight: 800 });
       this.drawCard(g, v.extra, cx - 30, y + 72, 60, 84, {});
       this.extraBtns = null;
       if (mine) {
@@ -838,8 +881,8 @@
         this.extraBtns = { take, leave };
         g.fillStyle = C.amber; D.rrect(g, take.x, take.y, take.w, take.h, 12); g.fill();
         g.fillStyle = 'rgba(255,255,255,0.15)'; D.rrect(g, leave.x, leave.y, leave.w, leave.h, 12); g.fill();
-        D.text(g, 'TAKE IT', take.x + take.w / 2, take.y + 22, 15, '#0a2b2f', { family: UT.font.display, weight: 400 });
-        D.text(g, 'LEAVE IT', leave.x + leave.w / 2, leave.y + 22, 15, '#fff', { family: UT.font.display, weight: 400 });
+        D.text(g, 'SWAP', take.x + take.w / 2, take.y + 22, 15, '#0a2b2f', { family: UT.font.display, weight: 400 });
+        D.text(g, 'KEEP 3♦', leave.x + leave.w / 2, leave.y + 22, 15, '#fff', { family: UT.font.display, weight: 400 });
         D.text(g, Math.ceil(v.timeLeft) + 's', x + 356, y + 30, 13, C.dim, { align: 'right', weight: 800 });
       } else D.text(g, 'Waiting…', cx, y + 194, 14, C.dim, { weight: 800 });
     }
