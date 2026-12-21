@@ -53,7 +53,8 @@
     const groups = [...m.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
     if (groups[0][1] === 4) return { type: 'quads', size: 5, key: FIVE.quads * 100 + groups[0][0], cards: cs };
     if (groups[0][1] === 3 && groups[1][1] === 2) return { type: 'fullhouse', size: 5, key: FIVE.fullhouse * 100 + groups[0][0], cards: cs };
-    if (flush) return { type: 'flush', size: 5, key: FIVE.flush * 100 + top, cards: cs };
+    /* flushes compare by suit first (♠ flush beats any ♦ flush), then by top card */
+    if (flush) return { type: 'flush', size: 5, key: FIVE.flush * 100 + suit(top) * 13 + rank(top), cards: cs };
     if (straight) return { type: 'straight', size: 5, key: FIVE.straight * 100 + skey, cards: cs };
     return null;
   }

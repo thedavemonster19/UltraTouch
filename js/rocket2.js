@@ -43,12 +43,12 @@
       this.hands = [];
       for (let i = 0; i < SEATS; i++) this.hands.push(deck.slice(i * HAND, (i + 1) * HAND).sort((a, b) => a - b));
       /* 51 cards dealt; whoever holds the 3♦ may swap it for the 52nd card (face up) or keep it. If the 3♦ is the
-       * card left over there's no swap, and the lowest card dealt marks the first leader. Game 1 is led by that
-       * player, with no need to play the 3♦; later games by the winner. */
+       * card left over there is no swap, and the lowest card dealt marks the leader. That player leads every game,
+       * with no need to play the 3♦; swapping hands the lead to the next player. */
       let low = 99;
       this.hands.forEach((h, i) => { if (h[0] < low) { low = h[0]; this.chooser = i; } });
       this.extra = deck[51];
-      this.leader = this.lastWinner == null ? this.chooser : this.lastWinner;
+      this.leader = this.chooser; /* every game: the 3♦ holder leads (Alvin QA) */
       this.mustInclude = null;
       this.table = null;
       this.lastAction = [null, null, null];
@@ -74,8 +74,8 @@
       if (this.phase !== 'extra' || seat !== this.chooser) return 'Not now';
       if (take) this.hands[seat] = this.hands[seat].filter((c) => c !== 0).concat([this.extra]).sort((a, b) => a - b);
       this.extraTaken = { seat, take: !!take, card: this.extra };
-      /* game 1: swapping away the 3♦ gives up the first play to the next player */
-      if (take && this.lastWinner == null) this.leader = (seat + 1) % SEATS;
+      /* swapping away the 3♦ gives up the first play to the next player */
+      if (take) this.leader = (seat + 1) % SEATS;
       this.phase = 'play';
       this.turn = this.leader;
       this.startTurn();
