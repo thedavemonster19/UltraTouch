@@ -17,6 +17,8 @@
   const BASE_BET = 100;
   const TURN_TIME = 30;
   const EXTRA_TIME = 15;
+  const SWEEP_MS = 1300; /* how long an unbeatable 2♠ stays on the table before it clears */
+  const TWO_OF_SPADES = 51;
   const BOT_NAMES = ['Rita Bot', 'Chip Bot', 'Ace Bot', 'Duke Bot'];
   const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const ROOM_PREFIX = 'ultratouch-r2-';
@@ -121,7 +123,12 @@
       this.lastAction[seat] = 'play';
       this.playStamp = Date.now();
       if (!this.hands[seat].length) this.endGame(seat);
-      else this.advance();
+      else if (h.size < 5 && cards.includes(TWO_OF_SPADES)) {
+        /* nothing beats a single, pair or triple with the 2♠: everyone else passes automatically */
+        this.phase = 'sweep';
+        this.lastAction = this.lastAction.map((_, i) => (i === seat ? 'play' : 'pass'));
+        this.sweepAt = Date.now() + SWEEP_MS;
+      } else this.advance();
       this.changed();
       return null;
     }
@@ -138,6 +145,14 @@
       if (!this.table) failed = !!h && h.size === 1 && h.cards[0] !== top;
       else if (this.table.h.size === 1 && top > this.table.h.cards[0]) failed = !h || h.cards[0] !== top;
       if (failed) this.blame = { seat, victim: next };
+    }
+
+    /* after a 2♠: clear the table and let the same player lead again */
+    endSweep() {
+      this.phase = 'play';
+      this.turn = (this.table.seat + SEATS - 1) % SEATS;
+      this.advance();
+      this.changed();
     }
 
     advance() {
@@ -189,6 +204,10 @@
         const bot = this.seats[this.chooser].kind === 'bot';
         if (bot && now >= this.botAt) this.takeExtra(this.chooser, botTakes(this.extra));
         else if (!bot && now > this.deadline) this.takeExtra(this.chooser, false);
+        return;
+      }
+      if (this.phase === 'sweep') {
+        if (now >= this.sweepAt) this.endSweep();
         return;
       }
       if (this.phase !== 'play') return;
@@ -562,7 +581,7 @@
       }
       const B = L.btn;
       if (this.inBox(x, y, B.sort)) { this.sortBySuit = !this.sortBySuit; UT.sfx.tap(); return; }
-      const myTurn = v.turn === v.mySeat;
+      const myTurn = v.phase === 'play' && v.turn === v.mySeat;
       if (this.inBox(x, y, B.play)) {
         if (!myTurn) { this.flash('Wait for your turn'); return; }
         if (this.send({ type: 'play', cards: [...this.sel] })) { this.sel.clear(); UT.sfx.deal(); }
@@ -770,7 +789,7 @@
       const active = (v.phase === 'play' || v.phase === 'extra') && v.turn === v.mySeat;
       this.avatar(g, x, y, p, active, v.timeLeft / (v.phase === 'extra' ? EXTRA_TIME : TURN_TIME));
       D.text(g, p.name + '  ' + (p.total >= 0 ? '+' : '') + p.total.toLocaleString(), x + 36, y - 8, 13, '#fff', { align: 'left', weight: 800 });
-      const status = v.phase === 'extra' ? (v.chooser === v.mySeat ? 'Swap your 3♦?' : v.players[v.chooser].name + ' is deciding') : v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
+      const status = v.phase === 'extra' ? (v.chooser === v.mySeat ? 'Swap your 3♦?' : v.players[v.chooser].name + ' is deciding') : v.phase === 'sweep' ? '2♠ can\'t be beaten: all pass' : v.phase !== 'play' ? '' : active ? 'Your turn · ' + Math.ceil(v.timeLeft) + 's' : 'Waiting for ' + v.players[v.turn].name;
       D.text(g, status, x + 36, y + 12, 13, active ? C.amber : 'rgba(243,238,227,0.7)', { align: 'left', weight: 800 });
       if (p.last === 'pass') this.bubble(g, x + 70, y - 34, 'PASS');
     }
