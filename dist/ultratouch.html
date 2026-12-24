@@ -3514,7 +3514,8 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   const SWEEP_MS = 1300; /* how long an unbeatable 2♠ stays on the table before it clears */
   const TWO_OF_SPADES = 51;
   const BOT_NAMES = ['Rita Bot', 'Chip Bot', 'Ace Bot', 'Duke Bot'];
-  const PEER_SRC = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  /* our own copy first; the CDN covers the single-file build */
+  const PEER_SRC = ['js/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
   const ROOM_PREFIX = 'ultratouch-r2-';
   const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 
@@ -3795,11 +3796,15 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     if (window.Peer) return Promise.resolve();
     if (!peerLoading) {
       peerLoading = new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = PEER_SRC;
-        s.onload = () => resolve();
-        s.onerror = () => { peerLoading = null; reject(new Error('Couldn\'t load the multiplayer library. Check your connection.')); };
-        document.head.appendChild(s);
+        const load = (k) => {
+          if (k >= PEER_SRC.length) { peerLoading = null; reject(new Error('Couldn\'t load the multiplayer library. Check your connection.')); return; }
+          const s = document.createElement('script');
+          s.src = PEER_SRC[k];
+          s.onload = () => (window.Peer ? resolve() : load(k + 1));
+          s.onerror = () => load(k + 1);
+          document.head.appendChild(s);
+        };
+        load(0);
       });
     }
     return peerLoading;
@@ -3809,6 +3814,14 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     for (let i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
     return s;
   }
+
+  /* stays the same across reloads, so a friend who rejoins gets their old seat instead of a second one */
+  function deviceId() {
+    let id = UT.store.get('r2id', '');
+    if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); UT.store.set('r2id', id); }
+    return id;
+  }
+  const SILENT_MS = 15000;
 
   /* host side of a room: collects friends, then serves the game */
   class HostRoom {
@@ -3838,19 +3851,56 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         conn.on('close', () => this.dropped(conn));
         conn.on('error', () => this.dropped(conn));
       });
+      /* Phones cut the broker connection when the host leaves the page (say, to text the code). Friends already
+       * in stay connected, but nobody new can find the room until we sign back in, so keep doing that. */
+      this.peer.on('disconnected', () => setTimeout(() => this.signIn(), 500));
+      this.onVis = () => {
+        if (document.hidden) { this.hidAt = Date.now(); return; }
+        /* the old socket can look alive after a sleep: replace it */
+        if (!this.started && this.hidAt && Date.now() - this.hidAt > 3000 && !this.peer.disconnected) this.peer.disconnect();
+        this.signIn();
+      };
+      document.addEventListener('visibilitychange', this.onVis);
+      this.lastTick = Date.now();
+      this.beat = setInterval(() => this.tick(), 3000);
       return this.code;
+    }
+    signIn() {
+      const p = this.peer;
+      if (this.started || !p || p.destroyed || !p.disconnected) return;
+      try { p.reconnect(); } catch (e) { /* the next tick tries again */ }
+    }
+    tick() {
+      const now = Date.now();
+      /* our own page was asleep: friends weren't silent, we just weren't listening */
+      if (now - this.lastTick > 6000) this.guests.forEach((g) => { g.conn.seen = now; });
+      this.lastTick = now;
+      this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'ping' }));
+      if (this.started) return;
+      this.signIn();
+      const n = this.guests.length;
+      this.guests = this.guests.filter((g) => now - g.conn.seen < SILENT_MS);
+      if (this.guests.length !== n) this.lobbyChanged();
     }
     fromGuest(conn, m) {
       if (!m || typeof m !== 'object') return;
       conn.seen = Date.now();
       if (m.t === 'hello') {
-        if (this.started || this.guests.length >= SEATS - 1) { conn.send({ t: 'full' }); return; }
         const name = UT.lb ? UT.lb.clean(m.name) || 'Friend' : String(m.name || 'Friend').slice(0, 12);
-        this.guests.push({ name, conn });
-        this.lobbyChanged();
+        conn.who = { name, id: String(m.id || '').slice(0, 40), conn };
+        this.seat(conn);
         return;
       }
+      /* someone we gave up on is back (their phone was asleep): seat them again if there's room */
+      if (conn.who && !this.started && !this.guests.includes(conn.who)) this.seat(conn);
       this.listeners.forEach((fn) => fn(conn, m));
+    }
+    seat(conn) {
+      const who = conn.who;
+      if (!this.started && who.id) this.guests = this.guests.filter((g) => g.id !== who.id);
+      if (this.started || this.guests.length >= SEATS - 1) { conn.who = null; conn.send({ t: 'full' }); return; }
+      this.guests.push(who);
+      this.lobbyChanged();
     }
     dropped(conn) {
       const i = this.guests.findIndex((g) => g.conn === conn);
@@ -3863,7 +3913,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'lobby', names }));
       this.onLobby(names);
     }
-    close() { try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ } }
+    close() {
+      clearInterval(this.beat);
+      if (this.onVis) document.removeEventListener('visibilitychange', this.onVis);
+      try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
+    }
   }
 
   /* guest side: connects to a host's room code */
@@ -3880,15 +3934,30 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       await new Promise((resolve, reject) => {
         const p = new window.Peer();
         this.peer = p;
-        const fail = (msg) => { p.destroy(); reject(new Error(msg)); };
-        const timer = setTimeout(() => fail('No answer from room ' + this.code + '. Check the code, or the host may have closed it.'), 12000);
-        p.on('error', (e) => { clearTimeout(timer); if (!this.conn || !this.conn.open) fail(e && e.type === 'peer-unavailable' ? 'No game with code ' + this.code + '.' : 'Couldn\'t connect: ' + ((e && e.type) || 'network error')); });
-        p.on('open', () => {
+        const fail = (msg) => { clearTimeout(this.redial); p.destroy(); reject(new Error(msg)); };
+        const timer = setTimeout(() => fail('Couldn\'t reach table ' + this.code + '. Check the code, and ask the host to keep the game open on screen. Still stuck? Switch between Wi-Fi and cellular.'), 30000);
+        let tries = 0;
+        p.on('error', (e) => {
+          /* the host may be signing back in after leaving the page: try again for a few seconds */
+          if (e && e.type === 'peer-unavailable' && ++tries < 5) { setTimeout(() => { if (!p.destroyed) dial(); }, 1500); return; }
+          clearTimeout(timer); if (!this.conn || !this.conn.open) fail(e && e.type === 'peer-unavailable' ? 'No game with code ' + this.code + '.' : 'Couldn\'t connect: ' + ((e && e.type) || 'network error'));
+        });
+        p.on('open', () => dial());
+        const dial = () => {
+          clearTimeout(this.redial);
+          if (p.destroyed || (this.conn && this.conn.open)) return;
+          const old = this.conn;
+          this.conn = null;
+          if (old) old.close();
+          /* a request sent while the host's phone is asleep just vanishes: ask again until one is answered */
+          this.redial = setTimeout(dial, 8000);
           const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
           this.conn = conn;
           conn.on('open', () => {
+            if (this.conn !== conn) { conn.close(); return; }
             clearTimeout(timer);
-            conn.send({ t: 'hello', name: this.name });
+            clearTimeout(this.redial);
+            conn.send({ t: 'hello', name: this.name, id: deviceId() });
             this.heard = Date.now();
             this.beat = setInterval(() => this.send({ t: 'ping' }), 3000);
             resolve();
@@ -3901,13 +3970,14 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
             else if (m && m.t === 'full') { this.full = true; this.onMsg(m); }
             else this.onMsg(m);
           });
-          conn.on('close', () => this.onClosed());
-        });
+          conn.on('close', () => { if (this.conn === conn) this.onClosed(); });
+        };
       });
     }
     send(m) { if (this.conn && this.conn.open) this.conn.send(m); }
     close() {
       clearInterval(this.beat);
+      clearTimeout(this.redial);
       try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
     }
   }
@@ -3935,7 +4005,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       const s = this.session;
       if (s.mode === 'guest') {
         s.room.onMsg = (m) => this.fromHost(m);
-        s.room.onClosed = () => { this.hostGone = true; };
+        s.room.onClosed = () => { this.hostLeft = true; };
         if (s.room.lastView) { this.view = s.room.lastView; this.viewAt = performance.now(); }
       } else {
         const seats = [{ name: s.mode === 'host' ? s.room.name : this.myName, kind: 'local' }];
@@ -3951,13 +4021,16 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
         }
         this.engine = new Engine(seats, (e) => this.broadcast(e));
         if (s.mode === 'host') {
-          /* heartbeat: ping friends, and hand a silent seat (closed app, lost signal) to a bot after 15 s */
-          const t0 = Date.now();
+          /* hand a silent seat (closed app, lost signal) to a bot after 15 s */
+          let last = Date.now();
           this.beat = setInterval(() => {
+            const now = Date.now();
+            const slept = now - last > 6000;
+            last = now;
             this.engine.seats.forEach((seat) => {
               if (seat.kind !== 'remote' || !seat.conn) return;
-              if (seat.conn.open) seat.conn.send({ t: 'ping' });
-              if (Date.now() - (seat.conn.seen || t0) > 15000) this.fromGuest(seat.conn, { t: 'left' });
+              if (slept) seat.conn.seen = now;
+              else if (now - seat.conn.seen > SILENT_MS) this.fromGuest(seat.conn, { t: 'left' });
             });
           }, 3000);
         }
@@ -4114,7 +4187,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       this.clock += dt;
       this.popups.update(dt);
       this.msgT = Math.max(0, this.msgT - dt);
-      if (this.session.mode === 'guest' && Date.now() - (this.session.room.heard || Date.now()) > 15000) this.hostGone = true;
+      if (this.session.mode === 'guest') this.hostGone = this.hostLeft || Date.now() - (this.session.room.heard || Date.now()) > SILENT_MS;
       const v = this.current();
       if (!v) return;
       /* prune selection to cards still in hand */
@@ -4992,7 +5065,7 @@ window.UT_LEADERBOARD = {
     return h + '</div>';
   }
   function hostWaiting(room) {
-    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
+    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table. Keep this screen open while they join.</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
       { label: 'Start game', primary: true, run: () => { lobbyRoom = null; start('rocket2', { mode: 'host', room }); } },
       { label: 'Cancel', run: () => rocketLobby() },
     ]);

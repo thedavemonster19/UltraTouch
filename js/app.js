@@ -453,7 +453,7 @@
     return h + '</div>';
   }
   function hostWaiting(room) {
-    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
+    sheet('Your table', '<div class="r2-lobby"><p class="note">Friends tap Rocket Twos → type this code → Join table. Keep this screen open while they join.</p><div class="r2-code">' + room.code + '</div><div id="r2-seats">' + seatsHtml([room.name]) + '</div></div>', [
       { label: 'Start game', primary: true, run: () => { lobbyRoom = null; start('rocket2', { mode: 'host', room }); } },
       { label: 'Cancel', run: () => rocketLobby() },
     ]);

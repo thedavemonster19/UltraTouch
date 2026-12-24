@@ -1,6 +1,6 @@
 /* Offline cache for UltraTouch. Bump VERSION when shipping changes. */
-const VERSION = 'ut-ca8b238d0f';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/swish.js', 'js/pairoff.js', 'js/fizz21.js', 'js/streak21.js', 'js/rocket2-rules.js', 'js/rocket2.js', 'js/leaderboard-config.js', 'js/leaderboard.js', 'js/app.js',
+const VERSION = 'ut-cbe639373f';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/swish.js', 'js/pairoff.js', 'js/fizz21.js', 'js/streak21.js', 'js/rocket2-rules.js', 'js/rocket2.js', 'js/peerjs.min.js', 'js/leaderboard-config.js', 'js/leaderboard.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

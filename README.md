@@ -48,6 +48,7 @@ js/fizz21.js          Fizz 21
 js/streak21.js        Streak 21
 js/rocket2-rules.js   Rocket Twos rules (hand types, beats, rockets, settlement)
 js/rocket2.js         Rocket Twos engine, bots, online rooms and table
+js/peerjs.min.js      PeerJS 1.5.4 (MIT), loaded only for online tables
 js/app.js             menu, pause/results, leaderboard UI, fullscreen, service worker
 js/leaderboard.js     post to the Google Form, read the Sheet
 js/leaderboard-config.js  form/sheet ids (blank = leaderboard off)
