@@ -48,6 +48,9 @@
     hub.style.overflowY = 'hidden';
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHub);
+  /* the web fonts can arrive after that and change the menu's height */
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitHub(); fitSheet(); });
+  window.addEventListener('load', fitHub);
   window.addEventListener('resize', fitHub);
   window.addEventListener('resize', () => fitSheet());
   if (window.visualViewport) {
@@ -57,8 +60,8 @@
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
   window.addEventListener('pageshow', fitViewport);
   fitViewport();
-  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos' };
-  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2'];
+  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos', cross21: 'Crossfire 21' };
+  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2', 'cross21'];
   let current = null; /* { game, opts } */
   let swishPlayers = UT.clamp(UT.store.get('swishPlayers', 1), 1, 4);
 
@@ -160,7 +163,7 @@
     current = { game, session };
     const onRecord = (result) => record(result);
     const onEnd = (result) => setTimeout(() => results(result), 50);
-    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
+    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'cross21' ? new UT.Cross21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
     const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
     fontsReady.then(() => stage.run(make()));
   }
@@ -263,6 +266,9 @@
         const rank = UT.scores.add('rocket2', r.score, placeText(r.place) + (r.online ? ' · online' : ' · vs bots'));
         if (rank >= 0) ranks.push(rank);
       }
+    } else if (r.game === 'cross21') {
+      const rank = UT.scores.add('cross21', r.score, crossText(r));
+      if (rank >= 0) ranks.push(rank);
     } else if (r.game === 'streak21') {
       const rank = UT.scores.add('streak21', r.score, r.twentyOnes + ' hands' + (r.bonus ? ' · bonus round' : ''));
       if (rank >= 0) ranks.push(rank);
@@ -277,6 +283,8 @@
     refreshBest();
     return ranks;
   }
+
+  function crossText(r) { return r.won ? 'All ' + r.levels + ' levels' : 'Level ' + r.level + ' of ' + r.levels; }
 
   function results(r) {
     if (!current) return;
@@ -303,6 +311,9 @@
       body += '<p class="note">' + placeText(r.place) + ' of 3 after ' + r.games + ' games' + (r.score > 0 ? '' : ' · only winning totals go on the boards') + '</p><div class="scores">';
       r.standings.forEach((p, i) => { body += '<span class="rank">' + (i + 1) + '</span><span>' + esc(p.name) + '</span><span class="val">' + p.total.toLocaleString() + '</span>'; });
       body += '</div>';
+    } else if (r.game === 'cross21') {
+      body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
+      body += '<p class="note">' + crossText(r) + ' · ' + r.twentyOnes + ' lines of 21</p>';
     } else if (r.game === 'streak21') {
       body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
       body += '<p class="note">' + r.twentyOnes + ' hands cleared · ' + (r.bonus ? 'played the bonus round' : 'round ' + Math.min(r.round, 2) + ' of 2') + '</p>';
@@ -317,7 +328,7 @@
     body = '<div class="split"><div class="summary">' + body + '</div><div class="board"><p class="note">Top scores on this device</p>' + tableHtml(r.game, ranks) + '</div></div>';
     const canPost = UT.lb.enabled && !(r.game === 'rocket2' && r.score <= 0);
     if (canPost) body += postHtml(r);
-    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
+    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'cross21' ? (r.won ? 'Grid cleared' : 'Game over') : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
       { label: 'Play again', primary: true, run: () => (r.game === 'rocket2' ? rocketLobby() : start(r.game)) },
       { label: 'Menu', run: toHub },
     ]);
@@ -326,7 +337,7 @@
 
   /* ---------- shared leaderboard ---------- */
   function scorers(r) {
-    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
+    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'cross21' ? [{ label: 'You', score: r.score, detail: crossText(r) }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
   }
   function postHtml(r) {
     const who = scorers(r);
@@ -373,27 +384,27 @@
     if (!list.length) return '<p class="note">No scores yet. Be the first.</p>';
     return '<div class="scores">' + list.map((e, i) => '<span class="rank">#' + (i + 1) + '</span><span>' + esc(e.name) + (e.detail ? ' · ' + esc(e.detail) : '') + '</span><span class="val">' + e.score.toLocaleString() + '</span>').join('') + '</div>';
   }
-  async function openLeaders() {
+  /* one game at a time (tabs), so ten rows stay readable on a phone in either orientation */
+  let boardGame = GAMES.includes(UT.store.get('board', '')) ? UT.store.get('board', '') : GAMES[0];
+  function openLeaders() {
     UT.sfx.unlock();
     UT.sfx.tap();
-    const col = (cls, title, id) => '<div class="board lb-board ' + cls + '"><h3>' + title + '</h3><div id="' + id + '"><p class="note">Loading…</p></div></div>';
-    const note = UT.lb.enabled ? '<p class="note">Top 10 scores of all time. Post yours from the game-over screen.</p>' : '<p class="note">The shared board isn\'t switched on yet. Showing this phone\'s top scores.</p>';
-    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + col('rocket', 'Rocket Twos', 'lb-rocket') + '</div>', [
-      { label: 'Refresh', run: () => { UT.lb.refresh(); openLeaders(); } },
+    const note = UT.lb.enabled ? 'Top 10 scores of all time. Post yours from the game-over screen.' : 'The shared board isn\'t switched on yet. Showing this phone\'s top scores.';
+    sheet('Leaderboard', '<p class="note">' + note + '</p><div class="lb-tabs" role="tablist">' + GAMES.map((g) => '<button type="button" role="tab" class="lb-tab" data-g="' + g + '">' + NAMES[g] + '</button>').join('') + '</div><div class="board lb-board" id="lb-list" role="tabpanel"></div>', [
+      { label: 'Refresh', run: () => { UT.lb.refresh(); showBoard(boardGame); } },
       { label: 'Close', primary: true, run: closeSheet },
     ]);
-    const fill = (id, html) => { const el = document.getElementById(id); if (el) { el.innerHTML = html; fitSheet(); } };
-    if (!UT.lb.enabled) {
-      fill('lb-swish', tableHtml('swish', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-pair', tableHtml('pairoff', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-fizz', tableHtml('fizz21', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-streak', tableHtml('streak21', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-rocket', tableHtml('rocket2', []) || '<p class="note">No scores yet.</p>');
-      return;
-    }
-    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak'], ['rocket2', 'lb-rocket']]) {
-      try { fill(id, boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill(id, '<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
-    }
+    document.querySelectorAll('.lb-tab').forEach((b) => b.addEventListener('click', () => { UT.sfx.tap(); showBoard(b.dataset.g); }));
+    showBoard(boardGame);
+  }
+  async function showBoard(game) {
+    boardGame = game;
+    UT.store.set('board', game);
+    document.querySelectorAll('.lb-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.g === game)));
+    const fill = (html) => { const el = $('#lb-list'); if (el && boardGame === game) { el.innerHTML = html; fitSheet(); } };
+    if (!UT.lb.enabled) { fill(tableHtml(game, []) || '<p class="note">No scores yet.</p>'); return; }
+    fill('<p class="note">Loading…</p>');
+    try { fill(boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill('<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
   }
   $('#btn-leaders').addEventListener('click', openLeaders);
 

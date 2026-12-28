@@ -185,8 +185,6 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-fizz .champ-score { color: var(--coral); }
 .tile-fizz .champ-tag { background: var(--coral); color: #fff; }
 .split3 { grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.split4 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.split4 .scores { font-size: 12px; }
 .tile-streak { box-shadow: 0 0 0 1px rgba(255, 79, 160, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
 .tile-streak h2 { color: #ff4fa0; }
 .tile-streak .play { background: #ff4fa0; color: #fff; box-shadow: 0 4px 0 #b02a6c; }
@@ -197,6 +195,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-rocket .play { background: #58b4ff; color: #0a2b2f; box-shadow: 0 4px 0 #2f7bbd; }
 .tile-rocket .champ-score { color: #58b4ff; }
 .tile-rocket .champ-tag { background: #58b4ff; }
+.tile-cross { box-shadow: 0 0 0 1px rgba(200, 240, 74, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
+.tile-cross h2 { color: #c8f04a; }
+.tile-cross .play { background: #c8f04a; color: #1d1233; box-shadow: 0 4px 0 #87a72a; }
+.tile-cross .champ-score { color: #c8f04a; }
+.tile-cross .champ-tag { background: #c8f04a; }
 .r2-lobby { display: flex; flex-direction: column; gap: 10px; }
 .r2-lobby input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--text); width: 100%; box-sizing: border-box; }
 .r2-row { display: flex; gap: 8px; align-items: center; }
@@ -206,8 +209,6 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .r2-seats span { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.06); }
 .r2-lobby button { font: inherit; font-weight: 800; padding: 10px 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: var(--text); }
 .r2-lobby button.hot { background: #58b4ff; color: #0a2b2f; }
-.lb-board.streak h3 { color: #ff4fa0; }
-.lb-board.fizz h3 { color: var(--coral); }
 .play:active { transform: translateY(3px); box-shadow: none; }
 
 /* ---------- in-game controls ---------- */
@@ -253,7 +254,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transform-origin: center center;
+  transform-origin: top center; /* when scaled to fit it is taller than the screen, so it starts at the top */
 }
 .sheet h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; color: var(--amber); text-align: center; }
 #sheet-body { display: flex; flex-direction: column; gap: 8px; }
@@ -286,9 +287,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .post button { border-radius: 10px; padding: 9px 16px; border: 0; background: var(--mint); color: var(--ink); font-weight: 800; font-size: 15px; }
 .post button:disabled { opacity: 0.55; }
 .post .note { flex-basis: 100%; }
-.lb-board h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 400; font-size: 16px; text-align: center; }
-.lb-board.swish h3 { color: var(--amber); }
-.lb-board.pair h3 { color: var(--mint); }
+.lb-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.lb-tab { min-height: 40px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; line-height: 1.15; }
+.lb-tab[aria-selected="true"] { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+@media (max-width: 640px) and (orientation: portrait) { .lb-tabs { grid-template-columns: repeat(3, 1fr); } }
 .sheet-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .sheet-actions button {
   border-radius: 12px;
@@ -322,12 +324,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .art { max-height: 15vh; object-fit: cover; }
   .tile svg.art { height: 15vh; }
   .install { display: none; }
-  /* five games: two across with compact tiles (no blurb, short art); the last one spans the row */
+  /* six games: two across with compact tiles (no blurb, short art) */
   .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .tile-rocket { grid-column: 1 / -1; }
   .tile p:not(.champ) { display: none; }
   .tile svg.art, .art { height: 11vh; max-height: 11vh; }
-  .tile-rocket svg.art { height: 11vh; }
   .tile-body { gap: 6px; padding: 8px 10px 10px; }
   .tile h2 { font-size: 17px; }
   .players { min-height: 0; }
@@ -350,7 +350,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     <section class="brand">
       <p class="eyebrow">Bar-top classics · pocket edition</p>
       <h1 class="marquee">Ultra<span>Touch</span></h1>
-      <p class="lede">Five bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
+      <p class="lede">Six bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
       <div class="brand-actions">
         <button id="btn-fullscreen" class="chip" type="button" hidden>Full screen</button>
         <button id="btn-sound" class="chip" type="button" aria-pressed="true">Sound on</button>
@@ -484,6 +484,19 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
           <div class="tile-foot">
             <span class="best">Your best <b id="best-rocket2">—</b></span>
             <button type="button" class="play" data-game="rocket2">Play</button>
+          </div>
+        </div>
+      </article>
+      <article class="tile tile-cross">
+        <svg class="art" viewBox="0 0 220 120" aria-hidden="true"><rect width="220" height="120" fill="#4a2b7a"/><g stroke="#e3b65b" stroke-width="2"><path d="M52 22h134"/><path d="M52 56h134"/><path d="M52 90h134"/><path d="M63 8v112"/><path d="M93 8v112"/><path d="M123 8v112"/><path d="M153 8v112"/></g><rect x="52" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="52" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="63" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#1d1233">K</text><rect x="52" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="82" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="82" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="93" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">8</text><rect x="82" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="112" y="8" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="123" y="28" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">5</text><rect x="112" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="123" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#1d1233">3</text><rect x="112" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="42" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="76" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="153" y="96" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">A</text><rect x="176" y="44" width="34" height="24" rx="6" fill="#c8f04a"/><text x="193" y="61" font-family="Bungee, sans-serif" font-size="15" text-anchor="middle" fill="#1d1233">21</text></svg>
+        <div class="tile-body">
+          <h2>Crossfire 21</h2>
+          <p>Place cards on a 4×4 grid. Make 21 in any row or column to clear it. Going over costs you one.</p>
+          <div class="players"><span class="label">Solo · 5 levels, 3 minutes each</span></div>
+          <p class="champ" id="champ-cross21" hidden><span class="champ-tag">#1</span> <b class="champ-name"></b> <span class="champ-score"></span></p>
+          <div class="tile-foot">
+            <span class="best">Your best <b id="best-cross21">—</b></span>
+            <button type="button" class="play" data-game="cross21">Play</button>
           </div>
         </div>
       </article>
@@ -3371,6 +3384,442 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 })();
 </script>
 <script>
+/* Crossfire 21 — place cards on a 4×4 grid; any row or column that makes 21 clears. Five timed levels.
+ * Mechanics follow the grid version of the browser game "21 Blitz" (rules from its published description; scoring,
+ * chain clears and the deck running out observed by playing it, 2026-12-28). Name and art are our own. */
+(function () {
+  'use strict';
+  const UT = window.UT;
+  const C = UT.col;
+  const D = UT.draw;
+
+  const GOALS = [5, 6, 7, 8, 9];
+  const LEVEL_TIME = 180;
+  const HARD = 200; /* a 21 with every ace counted as 1 */
+  const SOFT = 100; /* a 21 that needs an ace as 11 */
+  const DOUBLE = 10; /* extra when one card makes 21 both ways (each line also pays) */
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const RED = [false, true, true, false];
+  const INK = '#1d1233';
+  const LIME = '#c8f04a';
+  const BRASS = '#e3b65b';
+
+  /* lines 0-3 are rows, 4-7 are columns */
+  const LINES = [];
+  for (let r = 0; r < 4; r++) LINES.push([0, 1, 2, 3].map((c) => r * 4 + c));
+  for (let c = 0; c < 4; c++) LINES.push([0, 1, 2, 3].map((r) => r * 4 + c));
+
+  function shuffledDeck() {
+    const d = [];
+    for (let s = 0; s < 4; s++) for (let r = 0; r < 13; r++) d.push({ r, s });
+    for (let i = d.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [d[i], d[j]] = [d[j], d[i]];
+    }
+    return d;
+  }
+  /* low counts aces as 1; soft means an ace can be 11 without going over */
+  function lineTotal(board, line) {
+    let low = 0;
+    let ace = false;
+    let high = 0;
+    let n = 0;
+    LINES[line].forEach((c) => {
+      const card = board[c];
+      if (!card) return;
+      n++;
+      low += Math.min(10, card.r + 1);
+      if (card.r === 0) ace = true;
+      high = Math.max(high, card.r - 9);
+    });
+    const soft = ace && low + 10 <= 21;
+    return { low, soft, n, best: soft ? low + 10 : low, high };
+  }
+  function linePoints(t) { return (t.low === 21 ? HARD : SOFT) + 10 * (1 + Math.max(0, t.high)); } /* J +20, Q +30, K +40, else +10 */
+
+  /* Put a card in an empty cell and work out what clears. A 21 in one direction cancels a bust in the other.
+   * Clearing a line can leave a crossing line on exactly 21 (an ace becomes 11 again), which clears too. */
+  function resolve(board, cell, card) {
+    const b = board.slice();
+    b[cell] = card;
+    const mine = [Math.floor(cell / 4), 4 + (cell % 4)];
+    const out = { board: b, wins: [], busts: [], double: false };
+    const wipe = (lines) => { const cells = new Set(); lines.forEach((l) => LINES[l].forEach((c) => cells.add(c))); cells.forEach((c) => { b[c] = null; }); };
+    const win = (l, chain) => ({ line: l, pts: linePoints(lineTotal(b, l)), chain });
+    out.wins = mine.filter((l) => lineTotal(b, l).best === 21).map((l) => win(l, false));
+    out.double = out.wins.length === 2;
+    if (!out.wins.length) out.busts = mine.filter((l) => lineTotal(b, l).best > 21);
+    wipe(out.wins.map((w) => w.line).concat(out.busts));
+    for (;;) {
+      const next = LINES.map((_, l) => l).filter((l) => lineTotal(b, l).best === 21);
+      if (!next.length) break;
+      out.wins.push(...next.map((l) => win(l, true)));
+      wipe(next);
+    }
+    out.points = out.wins.reduce((s, w) => s + w.pts, 0) + (out.double ? DOUBLE : 0);
+    return out;
+  }
+
+  class Cross21 {
+    constructor(opts) {
+      this.onEnd = opts.onEnd;
+      this.onRecord = opts.onRecord || (() => {});
+      this.score = 0;
+      this.level = 1;
+      this.total21s = 0;
+      this.best = UT.scores.best('cross21');
+      this.popups = new UT.Popups();
+      this.W = 960;
+      this.H = 540;
+      this.clock = 0;
+      this.startLevel();
+    }
+
+    startLevel() {
+      this.levelScore = this.score; /* a retry goes back to this */
+      this.level21s = this.total21s;
+      this.deck = shuffledDeck();
+      this.next = this.deck.pop();
+      this.board = Array(16).fill(null);
+      this.got = 0;
+      this.timeLeft = LEVEL_TIME;
+      this.lastTick = 11;
+      this.timeBonus = 0;
+      this.fades = []; /* cleared cards: { cell, card, t, bad } */
+      this.flying = null;
+      this.state = 'intro';
+      this.stateT = 0;
+    }
+    get goal() { return GOALS[this.level - 1]; }
+
+    resize(W, H) {
+      this.W = W;
+      this.H = H;
+      const left = 128;
+      const right = 206;
+      const box = 50;
+      const top = 66;
+      const py = (H - top - 48) / 4;
+      const ch = Math.round(py - 14);
+      const cw = Math.round(ch / 1.36);
+      const px = Math.min(118, (W - left - right - box - 30) / 4);
+      const x0 = left + (W - left - right - (4 * px + box)) / 2;
+      this.L = {
+        left, right, top, px, py, cw, ch, x0, box,
+        next: { x: 24, y: 116, w: 80, h: 110 },
+        retry: { x: W / 2 - 200, y: H / 2 + 44, w: 190, h: 52 },
+        end: { x: W / 2 + 10, y: H / 2 + 44, w: 190, h: 52 },
+      };
+    }
+    cellAt(c) { const L = this.L; return { x: L.x0 + (c % 4) * L.px + L.px / 2, y: L.top + Math.floor(c / 4) * L.py + L.py / 2 }; }
+
+    /* ---------- rules ---------- */
+    place(cell) {
+      if (this.state !== 'play' || !this.next) return;
+      if (this.board[cell]) { UT.sfx.nope(); return; }
+      const card = this.next;
+      const full = this.board.slice();
+      full[cell] = card;
+      const res = resolve(this.board, cell, card);
+      for (let c = 0; c < 16; c++) if (full[c] && !res.board[c]) this.fades.push({ cell: c, card: full[c], t: 0, bad: !res.wins.length });
+      this.board = res.board;
+      this.flying = { cell, card, t: 0 };
+      this.next = this.deck.pop() || null;
+      const at = this.cellAt(cell);
+      if (res.wins.length) {
+        this.score += res.points;
+        this.got += res.wins.length;
+        this.total21s += res.wins.length;
+        this.popups.add((res.double ? 'DOUBLE 21! +' : res.wins.some((w) => w.chain) ? (res.wins.length > 1 ? 'CHAIN! +' : '21! +') : '21! +') + res.points, at.x, at.y - 10, res.wins.length > 1 ? LIME : C.amber, res.wins.length > 1 ? 34 : 28);
+        UT.sfx.match(Math.min(8, Math.max(1, this.got) + (res.double ? 2 : 0)));
+      } else UT.sfx.select();
+      if (res.busts.length) {
+        this.got -= res.busts.length;
+        this.popups.add('BUST ' + '−' + res.busts.length, at.x, at.y - 10, C.coral, 28);
+        UT.sfx.nope();
+      }
+      if (this.got >= this.goal) this.clearLevel();
+      else if (!this.next) this.fail('Out of cards');
+      else if (this.board.every(Boolean)) this.fail('No open spots left');
+    }
+
+    clearLevel() {
+      this.timeBonus = Math.max(0, Math.ceil(this.timeLeft)); /* a point per second left */
+      this.score += this.timeBonus;
+      this.state = this.level === GOALS.length ? 'won' : 'cleared';
+      this.stateT = 0;
+      UT.sfx.win();
+      if (this.state === 'won') this.onRecord(this.result(true));
+    }
+    fail(reason) {
+      this.reason = reason;
+      this.state = 'failed';
+      this.stateT = 0;
+      UT.sfx.lose();
+    }
+    retry() {
+      this.score = this.levelScore;
+      this.total21s = this.level21s;
+      this.startLevel();
+    }
+    result(won) {
+      if (!this._result) this._result = { game: 'cross21', score: this.score, level: this.level, levels: GOALS.length, won: !!won, twentyOnes: this.total21s };
+      return this._result;
+    }
+    finish(won) {
+      this.onRecord(this.result(won));
+      this.state = 'done';
+      this.onEnd(this.result(won));
+    }
+
+    /* ---------- input ---------- */
+    onDown(x, y) {
+      const L = this.L;
+      const hit = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+      if (this.state === 'intro') {
+        if (this.stateT > 0.3) { this.state = 'play'; UT.sfx.deal(); }
+      } else if (this.state === 'cleared') {
+        if (this.stateT > 0.8) { UT.sfx.tap(); this.level++; this.startLevel(); }
+      } else if (this.state === 'won') {
+        if (this.stateT > 0.8) { UT.sfx.tap(); this.finish(true); }
+      } else if (this.state === 'failed') {
+        if (this.stateT < 0.6) return;
+        if (hit(L.retry)) { UT.sfx.tap(); this.retry(); } else if (hit(L.end)) { UT.sfx.tap(); this.finish(false); }
+      } else if (this.state === 'play') {
+        const c = Math.floor((x - L.x0) / L.px);
+        const r = Math.floor((y - L.top) / L.py);
+        if (c >= 0 && c < 4 && r >= 0 && r < 4) this.place(r * 4 + c);
+      }
+    }
+
+    update(dt) {
+      this.clock += dt;
+      this.stateT += dt;
+      this.popups.update(dt);
+      if (this.flying && (this.flying.t += dt) > 0.16) this.flying = null;
+      this.fades.forEach((f) => (f.t += dt));
+      this.fades = this.fades.filter((f) => f.t < 0.5);
+      if (this.state !== 'play') return;
+      this.timeLeft -= dt;
+      const whole = Math.ceil(this.timeLeft);
+      if (whole < this.lastTick && whole > 0) { this.lastTick = whole; UT.sfx.tick(); }
+      if (this.timeLeft <= 0) { this.timeLeft = 0; UT.sfx.horn(); this.fail('Time ran out'); }
+    }
+
+    /* ---------- drawing ---------- */
+    draw(g) {
+      const W = this.W;
+      const H = this.H;
+      const L = this.L;
+      const bg = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, W * 0.62);
+      bg.addColorStop(0, '#5a3591');
+      bg.addColorStop(1, '#25153f');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+      this.drawHeader(g);
+
+      /* brass wires joining the spots to their totals */
+      g.strokeStyle = BRASS;
+      g.lineWidth = 3;
+      const xEnd = L.x0 + 4 * L.px;
+      const yEnd = L.top + 4 * L.py;
+      for (let i = 0; i < 4; i++) {
+        const a = this.cellAt(i * 4);
+        const b = this.cellAt(i);
+        g.beginPath();
+        g.moveTo(a.x, a.y);
+        g.lineTo(xEnd + 8, a.y);
+        g.moveTo(b.x, b.y);
+        g.lineTo(b.x, yEnd + 8);
+        g.stroke();
+      }
+      for (let c = 0; c < 16; c++) {
+        const p = this.cellAt(c);
+        const x = p.x - L.cw / 2;
+        const y = p.y - L.ch / 2;
+        g.fillStyle = INK;
+        D.rrect(g, x, y, L.cw, L.ch, 8);
+        g.fill();
+        g.strokeStyle = 'rgba(200,240,74,0.45)';
+        g.lineWidth = 2;
+        g.stroke();
+        g.strokeStyle = 'rgba(200,240,74,0.28)';
+        g.beginPath();
+        g.arc(p.x, p.y, L.cw * 0.2, 0, Math.PI * 2);
+        g.moveTo(p.x - L.cw * 0.3, p.y);
+        g.lineTo(p.x + L.cw * 0.3, p.y);
+        g.moveTo(p.x, p.y - L.cw * 0.3);
+        g.lineTo(p.x, p.y + L.cw * 0.3);
+        g.stroke();
+        if (this.board[c] && !(this.flying && this.flying.cell === c)) this.drawCard(g, this.board[c], x, y, L.cw, L.ch);
+      }
+      this.fades.forEach((f) => {
+        const p = this.cellAt(f.cell);
+        const k = f.t / 0.5;
+        const s = f.bad ? 1 : 1 + k * 0.25;
+        g.save();
+        g.globalAlpha = 1 - k;
+        g.translate(p.x + (f.bad ? Math.sin(f.t * 55) * 6 : 0), p.y);
+        g.scale(s, s);
+        this.drawCard(g, f.card, -L.cw / 2, -L.ch / 2, L.cw, L.ch, f.bad ? 'rgba(255,60,80,0.4)' : 'rgba(200,240,74,0.4)');
+        g.restore();
+      });
+      for (let i = 0; i < 8; i++) {
+        const p = i < 4 ? { x: xEnd + 8 + L.box / 2, y: this.cellAt(i * 4).y } : { x: this.cellAt(i - 4).x, y: yEnd + 22 };
+        this.drawTotal(g, p.x, p.y, lineTotal(this.board, i));
+      }
+      if (this.flying) {
+        const p = this.cellAt(this.flying.cell);
+        const e = UT.ease(this.flying.t / 0.16);
+        if (this.board[this.flying.cell]) this.drawCard(g, this.flying.card, UT.lerp(L.next.x, p.x - L.cw / 2, e), UT.lerp(L.next.y, p.y - L.ch / 2, e), L.cw, L.ch);
+      }
+
+      /* next card */
+      const n = L.next;
+      D.text(g, 'NEXT', n.x + n.w / 2, n.y - 14, 13, LIME, { weight: 800 });
+      if (this.next && this.state !== 'intro') this.drawCard(g, this.next, n.x, n.y, n.w, n.h);
+      D.text(g, (this.deck.length + (this.next ? 1 : 0)) + ' cards', n.x + n.w / 2, n.y + n.h + 18, 14, '#ffffff', { weight: 800 });
+      D.text(g, 'left in deck', n.x + n.w / 2, n.y + n.h + 34, 11, 'rgba(255,255,255,0.65)', { weight: 700 });
+      D.text(g, 'Tap a spot', n.x + n.w / 2, n.y + n.h + 74, 12, 'rgba(255,255,255,0.65)', { weight: 700 });
+      D.text(g, 'to place it', n.x + n.w / 2, n.y + n.h + 90, 12, 'rgba(255,255,255,0.65)', { weight: 700 });
+
+      this.drawPanel(g);
+      this.popups.draw(g);
+      if (this.state === 'intro') this.drawIntro(g);
+      else if (this.state !== 'play' && this.state !== 'done') this.drawEnd(g);
+    }
+
+    drawHeader(g) {
+      g.fillStyle = 'rgba(29,18,51,0.8)';
+      g.fillRect(0, 0, this.W, 54);
+      g.fillStyle = BRASS;
+      g.fillRect(0, 54, this.W, 2);
+      D.text(g, 'CROSSFIRE 21', this.L.x0 + 2 * this.L.px, 29, 27, '#ffffff', { family: UT.font.display, weight: 400, stroke: '#7a3fd0', strokeWidth: 5 });
+    }
+
+    drawTotal(g, x, y, t) {
+      const w = this.L.box;
+      g.fillStyle = t.n === 0 ? 'rgba(255,255,255,0.55)' : t.best < 11 ? '#ffffff' : LIME /* lit: one card can finish it */;
+      D.rrect(g, x - w / 2, y - 16, w, 32, 8);
+      g.fill();
+      D.text(g, t.soft ? t.low + '/' + t.best : String(t.low), x, y + 1, t.soft ? 15 : 19, INK, { weight: 800 });
+    }
+
+    drawPanel(g) {
+      const w = this.L.right - 26;
+      const x = this.W - this.L.right + 12;
+      const cx = x + w / 2;
+      const card = (y, h, stroke) => {
+        g.fillStyle = INK;
+        D.rrect(g, x, y, w, h, 12);
+        g.fill();
+        if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); }
+      };
+      card(68, 74);
+      D.text(g, 'SCORE', cx, 86, 12, LIME, { weight: 800 });
+      D.text(g, this.score.toLocaleString(), cx, 111, 27, C.amber, { family: UT.font.display, weight: 400 });
+      D.text(g, 'BEST ' + Math.max(this.best, this.score).toLocaleString(), cx, 131, 11, 'rgba(255,255,255,0.65)', { weight: 800 });
+      const low = this.timeLeft <= 30;
+      card(152, 74, low ? C.coral : null);
+      const s = Math.ceil(this.timeLeft);
+      D.text(g, 'TIME', cx, 170, 12, LIME, { weight: 800 });
+      D.text(g, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), cx, 197, 28, low ? C.coral : '#ffffff', { family: UT.font.display, weight: 400 });
+      g.fillStyle = 'rgba(255,255,255,0.14)';
+      g.fillRect(x + 14, 215, w - 28, 4);
+      g.fillStyle = low ? C.coral : LIME;
+      g.fillRect(x + 14, 215, (w - 28) * (this.timeLeft / LEVEL_TIME), 4);
+      card(236, 126, LIME);
+      D.text(g, '21s THIS LEVEL', cx, 256, 12, LIME, { weight: 800 });
+      D.text(g, String(this.got).replace('-', '−') + ' / ' + this.goal, cx, 293, 36, this.got < 0 ? C.coral : '#ffffff', { family: UT.font.display, weight: 400 });
+      const step = (w - 36) / (this.goal - 1);
+      for (let i = 0; i < this.goal; i++) {
+        g.fillStyle = i < this.got ? LIME : 'rgba(255,255,255,0.16)';
+        g.beginPath();
+        g.arc(x + 18 + i * step, 325, 6, 0, Math.PI * 2);
+        g.fill();
+      }
+      D.text(g, 'a bust takes one away', cx, 348, 11, 'rgba(255,255,255,0.65)', { weight: 700 });
+      card(372, 50);
+      D.text(g, 'LEVEL ' + this.level + ' OF ' + GOALS.length, cx, 398, 17, '#ffffff', { family: UT.font.display, weight: 400 });
+      const pay = ['21 pays 200', 'with an ace as 11: 100', '+10, or J 20 · Q 30 · K 40'];
+      pay.forEach((t, i) => D.text(g, t, cx, 444 + i * 18, 12, 'rgba(255,255,255,0.72)', { weight: 700 }));
+    }
+
+    drawCard(g, card, x, y, w, h, tint) {
+      const rad = w * 0.09;
+      g.fillStyle = '#ffffff';
+      D.rrect(g, x, y, w, h, rad);
+      g.fill();
+      if (tint) { g.fillStyle = tint; g.fill(); }
+      g.strokeStyle = '#a99bc4';
+      g.lineWidth = 1;
+      g.stroke();
+      const col = RED[card.s] ? '#d81e4a' : '#1d1233';
+      const rank = RANKS[card.r];
+      D.text(g, rank, x + w * 0.08, y + w * 0.23, Math.round(w * 0.36), col, { align: 'left', weight: 800 });
+      D.text(g, SUITS[card.s], x + w * 0.92, y + w * 0.23, Math.round(w * 0.3), col, { align: 'right', weight: 400, family: 'system-ui, sans-serif' });
+      D.text(g, SUITS[card.s], x + w / 2, y + h * 0.66, Math.round(w * 0.56), col, { weight: 400, family: 'system-ui, sans-serif' });
+    }
+
+    panel(g, w, h, stroke) {
+      const x = this.W / 2 - w / 2;
+      const y = this.H / 2 - h / 2;
+      g.fillStyle = 'rgba(15,8,30,0.66)';
+      g.fillRect(0, 0, this.W, this.H);
+      g.fillStyle = INK;
+      D.rrect(g, x, y, w, h, 18);
+      g.fill();
+      g.strokeStyle = stroke;
+      g.lineWidth = 3;
+      g.stroke();
+      return y;
+    }
+
+    drawIntro(g) {
+      const y = this.panel(g, 560, 270, LIME);
+      const cx = this.W / 2;
+      D.text(g, 'LEVEL ' + this.level + ' OF ' + GOALS.length, cx, y + 42, 34, '#ffffff', { family: UT.font.display, weight: 400 });
+      D.text(g, 'Make ' + this.goal + ' lines of 21 in 3 minutes', cx, y + 82, 19, C.amber, { weight: 800 });
+      [
+        'Put each card anywhere on the grid. A row or column that adds up to 21 clears.',
+        'Go over 21 and the line clears too, but you lose one from your count.',
+        'One card can make 21 both ways. A 21 one way cancels a bust the other way.',
+        'Aces are 1 or 11, faces are 10. One 52-card deck per level.',
+      ].forEach((t, i) => D.text(g, t, cx, y + 118 + i * 25, 14, '#ece4fb', { weight: 600 }));
+      if (this.stateT > 0.3) D.text(g, 'TAP TO DEAL', cx, y + 240, 17, LIME, { weight: 800 });
+    }
+
+    drawEnd(g) {
+      const bad = this.state === 'failed';
+      const y = this.panel(g, 480, 260, bad ? C.coral : LIME);
+      const cx = this.W / 2;
+      D.text(g, bad ? 'LEVEL FAILED' : this.state === 'won' ? 'ALL 5 LEVELS!' : 'LEVEL ' + this.level + ' CLEARED', cx, y + 44, 34, bad ? C.coral : LIME, { family: UT.font.display, weight: 400 });
+      D.text(g, bad ? this.reason + ' · ' + String(this.got).replace('-', '−') + ' of ' + this.goal : 'Time bonus +' + this.timeBonus, cx, y + 86, 16, '#ece4fb', { weight: 700 });
+      D.text(g, 'Score ' + this.score.toLocaleString(), cx, y + 118, 22, C.amber, { weight: 800 });
+      if (!bad) {
+        if (this.state === 'cleared') D.text(g, 'Next: ' + GOALS[this.level] + ' lines of 21', cx, y + 156, 16, '#ece4fb', { weight: 700 });
+        if (this.stateT > 0.8) D.text(g, 'TAP TO CONTINUE', cx, y + 214, 16, LIME, { weight: 800 });
+        return;
+      }
+      D.text(g, 'Trying again goes back to ' + this.levelScore.toLocaleString() + ' points', cx, y + 150, 13, 'rgba(255,255,255,0.7)', { weight: 600 });
+      const btn = (b, label, fill, ink) => {
+        g.fillStyle = fill;
+        D.rrect(g, b.x, b.y, b.w, b.h, 14);
+        g.fill();
+        D.text(g, label, b.x + b.w / 2, b.y + b.h / 2 + 1, 18, ink, { family: UT.font.display, weight: 400 });
+      };
+      btn(this.L.retry, 'TRY AGAIN', LIME, INK);
+      btn(this.L.end, 'END GAME', '#4b3479', '#ffffff');
+    }
+  }
+
+  UT.Cross21 = Cross21;
+  UT.Cross21.resolve = resolve;
+  UT.Cross21.lineTotal = lineTotal;
+})();
+</script>
+<script>
 /* Rocket Twos rules engine: Big Two with poker hands for three players, plus the rocket multiplier.
  * Pure logic, no drawing; runs on the host (or solo device). Cards are numbers 0-51:
  * rank = floor(id / 4) with 0 = 3 … 11 = A, 12 = 2 (2 is high); suit = id % 4 with ♦ < ♣ < ♥ < ♠. */
@@ -4813,7 +5262,7 @@ window.UT_LEADERBOARD = {
   const E = CFG.entries || {};
 
   /* highest believable score per board; anything above is ignored when reading */
-  const MAX = { 'swish-arcade': 3000, pairoff: 800000, fizz21: 20000000, streak21: 1500000, rocket2: 100000000 };
+  const MAX = { 'swish-arcade': 3000, pairoff: 800000, fizz21: 20000000, streak21: 1500000, rocket2: 100000000, cross21: 20000 };
   const NAME_MAX = 12;
 
   let cache = null; /* { at, rows } */
@@ -4957,6 +5406,9 @@ window.UT_LEADERBOARD = {
     hub.style.overflowY = 'hidden';
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHub);
+  /* the web fonts can arrive after that and change the menu's height */
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { fitHub(); fitSheet(); });
+  window.addEventListener('load', fitHub);
   window.addEventListener('resize', fitHub);
   window.addEventListener('resize', () => fitSheet());
   if (window.visualViewport) {
@@ -4966,8 +5418,8 @@ window.UT_LEADERBOARD = {
   window.addEventListener('orientationchange', () => setTimeout(fitViewport, 350));
   window.addEventListener('pageshow', fitViewport);
   fitViewport();
-  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos' };
-  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2'];
+  const NAMES = { swish: 'Swish Shot', pairoff: 'Pair Off', fizz21: 'Fizz 21', streak21: 'Streak 21', rocket2: 'Rocket Twos', cross21: 'Crossfire 21' };
+  const GAMES = ['swish', 'pairoff', 'fizz21', 'streak21', 'rocket2', 'cross21'];
   let current = null; /* { game, opts } */
   let swishPlayers = UT.clamp(UT.store.get('swishPlayers', 1), 1, 4);
 
@@ -5069,7 +5521,7 @@ window.UT_LEADERBOARD = {
     current = { game, session };
     const onRecord = (result) => record(result);
     const onEnd = (result) => setTimeout(() => results(result), 50);
-    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
+    const make = () => (game === 'swish' ? new UT.Swish({ players: swishPlayers, onEnd, onRecord }) : game === 'fizz21' ? new UT.Fizz21({ onEnd, onRecord }) : game === 'streak21' ? new UT.Streak21({ onEnd, onRecord }) : game === 'cross21' ? new UT.Cross21({ onEnd, onRecord }) : game === 'rocket2' ? new UT.Rocket2({ onEnd, onRecord, session }) : new UT.PairOff({ onEnd, onRecord }));
     const fontsReady = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]) : Promise.resolve();
     fontsReady.then(() => stage.run(make()));
   }
@@ -5172,6 +5624,9 @@ window.UT_LEADERBOARD = {
         const rank = UT.scores.add('rocket2', r.score, placeText(r.place) + (r.online ? ' · online' : ' · vs bots'));
         if (rank >= 0) ranks.push(rank);
       }
+    } else if (r.game === 'cross21') {
+      const rank = UT.scores.add('cross21', r.score, crossText(r));
+      if (rank >= 0) ranks.push(rank);
     } else if (r.game === 'streak21') {
       const rank = UT.scores.add('streak21', r.score, r.twentyOnes + ' hands' + (r.bonus ? ' · bonus round' : ''));
       if (rank >= 0) ranks.push(rank);
@@ -5186,6 +5641,8 @@ window.UT_LEADERBOARD = {
     refreshBest();
     return ranks;
   }
+
+  function crossText(r) { return r.won ? 'All ' + r.levels + ' levels' : 'Level ' + r.level + ' of ' + r.levels; }
 
   function results(r) {
     if (!current) return;
@@ -5212,6 +5669,9 @@ window.UT_LEADERBOARD = {
       body += '<p class="note">' + placeText(r.place) + ' of 3 after ' + r.games + ' games' + (r.score > 0 ? '' : ' · only winning totals go on the boards') + '</p><div class="scores">';
       r.standings.forEach((p, i) => { body += '<span class="rank">' + (i + 1) + '</span><span>' + esc(p.name) + '</span><span class="val">' + p.total.toLocaleString() + '</span>'; });
       body += '</div>';
+    } else if (r.game === 'cross21') {
+      body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
+      body += '<p class="note">' + crossText(r) + ' · ' + r.twentyOnes + ' lines of 21</p>';
     } else if (r.game === 'streak21') {
       body += '<div class="big-score">' + r.score.toLocaleString() + '</div>';
       body += '<p class="note">' + r.twentyOnes + ' hands cleared · ' + (r.bonus ? 'played the bonus round' : 'round ' + Math.min(r.round, 2) + ' of 2') + '</p>';
@@ -5226,7 +5686,7 @@ window.UT_LEADERBOARD = {
     body = '<div class="split"><div class="summary">' + body + '</div><div class="board"><p class="note">Top scores on this device</p>' + tableHtml(r.game, ranks) + '</div></div>';
     const canPost = UT.lb.enabled && !(r.game === 'rocket2' && r.score <= 0);
     if (canPost) body += postHtml(r);
-    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
+    sheet(r.game === 'swish' ? 'Final buzzer' : r.game === 'rocket2' ? 'Match over' : r.game === 'fizz21' ? 'Last call' : r.game === 'cross21' ? (r.won ? 'Grid cleared' : 'Game over') : r.game === 'streak21' ? 'Deck done' : 'Cards down', body, [
       { label: 'Play again', primary: true, run: () => (r.game === 'rocket2' ? rocketLobby() : start(r.game)) },
       { label: 'Menu', run: toHub },
     ]);
@@ -5235,7 +5695,7 @@ window.UT_LEADERBOARD = {
 
   /* ---------- shared leaderboard ---------- */
   function scorers(r) {
-    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
+    return r.game === 'swish' ? r.players.map((p) => ({ label: p.name, score: p.score, detail: p.bonus ? 'Bonus round' : r.players.length > 1 ? p.made + '/' + p.shots : 'Round ' + Math.min(p.rounds + 1, r.rounds) })) : r.game === 'fizz21' ? [{ label: 'You', score: r.score, detail: r.won + (r.won === 1 ? ' hand won' : ' hands won') }] : r.game === 'rocket2' ? [{ label: 'You', score: Math.max(0, r.score), detail: placeText(r.place) + (r.online ? ' online' : ' vs bots') }] : r.game === 'cross21' ? [{ label: 'You', score: r.score, detail: crossText(r) }] : r.game === 'streak21' ? [{ label: 'You', score: r.score, detail: r.twentyOnes + ' hands' + (r.bonus ? ' + bonus' : '') }] : [{ label: 'You', score: r.score, detail: r.bonus ? 'Bonus round' : 'Round ' + r.round }];
   }
   function postHtml(r) {
     const who = scorers(r);
@@ -5282,27 +5742,27 @@ window.UT_LEADERBOARD = {
     if (!list.length) return '<p class="note">No scores yet. Be the first.</p>';
     return '<div class="scores">' + list.map((e, i) => '<span class="rank">#' + (i + 1) + '</span><span>' + esc(e.name) + (e.detail ? ' · ' + esc(e.detail) : '') + '</span><span class="val">' + e.score.toLocaleString() + '</span>').join('') + '</div>';
   }
-  async function openLeaders() {
+  /* one game at a time (tabs), so ten rows stay readable on a phone in either orientation */
+  let boardGame = GAMES.includes(UT.store.get('board', '')) ? UT.store.get('board', '') : GAMES[0];
+  function openLeaders() {
     UT.sfx.unlock();
     UT.sfx.tap();
-    const col = (cls, title, id) => '<div class="board lb-board ' + cls + '"><h3>' + title + '</h3><div id="' + id + '"><p class="note">Loading…</p></div></div>';
-    const note = UT.lb.enabled ? '<p class="note">Top 10 scores of all time. Post yours from the game-over screen.</p>' : '<p class="note">The shared board isn\'t switched on yet. Showing this phone\'s top scores.</p>';
-    sheet('Leaderboard', note + '<div class="split split4">' + col('swish', 'Swish Shot', 'lb-swish') + col('pair', 'Pair Off', 'lb-pair') + col('fizz', 'Fizz 21', 'lb-fizz') + col('streak', 'Streak 21', 'lb-streak') + col('rocket', 'Rocket Twos', 'lb-rocket') + '</div>', [
-      { label: 'Refresh', run: () => { UT.lb.refresh(); openLeaders(); } },
+    const note = UT.lb.enabled ? 'Top 10 scores of all time. Post yours from the game-over screen.' : 'The shared board isn\'t switched on yet. Showing this phone\'s top scores.';
+    sheet('Leaderboard', '<p class="note">' + note + '</p><div class="lb-tabs" role="tablist">' + GAMES.map((g) => '<button type="button" role="tab" class="lb-tab" data-g="' + g + '">' + NAMES[g] + '</button>').join('') + '</div><div class="board lb-board" id="lb-list" role="tabpanel"></div>', [
+      { label: 'Refresh', run: () => { UT.lb.refresh(); showBoard(boardGame); } },
       { label: 'Close', primary: true, run: closeSheet },
     ]);
-    const fill = (id, html) => { const el = document.getElementById(id); if (el) { el.innerHTML = html; fitSheet(); } };
-    if (!UT.lb.enabled) {
-      fill('lb-swish', tableHtml('swish', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-pair', tableHtml('pairoff', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-fizz', tableHtml('fizz21', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-streak', tableHtml('streak21', []) || '<p class="note">No scores yet.</p>');
-      fill('lb-rocket', tableHtml('rocket2', []) || '<p class="note">No scores yet.</p>');
-      return;
-    }
-    for (const [game, id] of [['swish', 'lb-swish'], ['pairoff', 'lb-pair'], ['fizz21', 'lb-fizz'], ['streak21', 'lb-streak'], ['rocket2', 'lb-rocket']]) {
-      try { fill(id, boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill(id, '<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
-    }
+    document.querySelectorAll('.lb-tab').forEach((b) => b.addEventListener('click', () => { UT.sfx.tap(); showBoard(b.dataset.g); }));
+    showBoard(boardGame);
+  }
+  async function showBoard(game) {
+    boardGame = game;
+    UT.store.set('board', game);
+    document.querySelectorAll('.lb-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.g === game)));
+    const fill = (html) => { const el = $('#lb-list'); if (el && boardGame === game) { el.innerHTML = html; fitSheet(); } };
+    if (!UT.lb.enabled) { fill(tableHtml(game, []) || '<p class="note">No scores yet.</p>'); return; }
+    fill('<p class="note">Loading…</p>');
+    try { fill(boardHtml(await UT.lb.top(game, 10))); } catch (e) { fill('<p class="note">Couldn\'t load the board. Check your connection and tap Refresh.</p>'); }
   }
   $('#btn-leaders').addEventListener('click', openLeaders);
 

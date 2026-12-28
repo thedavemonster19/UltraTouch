@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Permanent+Marker&family=Rubik:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=89c84de197">
+<link rel="stylesheet" href="css/style.css?v=48d5bafe8e">
 </head>
 <body>
 <div id="app">
@@ -28,7 +28,7 @@
     <section class="brand">
       <p class="eyebrow">Bar-top classics · pocket edition</p>
       <h1 class="marquee">Ultra<span>Touch</span></h1>
-      <p class="lede">Five bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
+      <p class="lede">Six bar-top games for your phone, held either way. Tap fast, chase your best score.</p>
       <div class="brand-actions">
         <button id="btn-fullscreen" class="chip" type="button" hidden>Full screen</button>
         <button id="btn-sound" class="chip" type="button" aria-pressed="true">Sound on</button>
@@ -165,6 +165,19 @@
           </div>
         </div>
       </article>
+      <article class="tile tile-cross">
+        <svg class="art" viewBox="0 0 220 120" aria-hidden="true"><rect width="220" height="120" fill="#4a2b7a"/><g stroke="#e3b65b" stroke-width="2"><path d="M52 22h134"/><path d="M52 56h134"/><path d="M52 90h134"/><path d="M63 8v112"/><path d="M93 8v112"/><path d="M123 8v112"/><path d="M153 8v112"/></g><rect x="52" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="52" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="63" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#1d1233">K</text><rect x="52" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="82" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="82" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="93" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">8</text><rect x="82" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="112" y="8" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="123" y="28" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">5</text><rect x="112" y="42" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="123" y="62" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#1d1233">3</text><rect x="112" y="76" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="8" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="42" width="22" height="28" rx="3" fill="#1d1233" stroke="#c8f04a" stroke-opacity="0.5"/><rect x="142" y="76" width="22" height="28" rx="3" fill="#fff" stroke="#fff" stroke-opacity="1"/><text x="153" y="96" font-family="Rubik, sans-serif" font-weight="800" font-size="16" text-anchor="middle" fill="#d81e4a">A</text><rect x="176" y="44" width="34" height="24" rx="6" fill="#c8f04a"/><text x="193" y="61" font-family="Bungee, sans-serif" font-size="15" text-anchor="middle" fill="#1d1233">21</text></svg>
+        <div class="tile-body">
+          <h2>Crossfire 21</h2>
+          <p>Place cards on a 4×4 grid. Make 21 in any row or column to clear it. Going over costs you one.</p>
+          <div class="players"><span class="label">Solo · 5 levels, 3 minutes each</span></div>
+          <p class="champ" id="champ-cross21" hidden><span class="champ-tag">#1</span> <b class="champ-name"></b> <span class="champ-score"></span></p>
+          <div class="tile-foot">
+            <span class="best">Your best <b id="best-cross21">—</b></span>
+            <button type="button" class="play" data-game="cross21">Play</button>
+          </div>
+        </div>
+      </article>
     </section>
     </div>
   </main>
@@ -182,16 +195,17 @@
   </div>
 
 </div>
-<script src="js/core.js?v=89c84de197"></script>
-<script src="js/swish.js?v=89c84de197"></script>
-<script src="js/pairoff.js?v=89c84de197"></script>
-<script src="js/fizz21.js?v=89c84de197"></script>
-<script src="js/streak21.js?v=89c84de197"></script>
-<script src="js/rocket2-rules.js?v=89c84de197"></script>
-<script src="js/relay.js?v=89c84de197"></script>
-<script src="js/rocket2.js?v=89c84de197"></script>
-<script src="js/leaderboard-config.js?v=89c84de197"></script>
-<script src="js/leaderboard.js?v=89c84de197"></script>
-<script src="js/app.js?v=89c84de197"></script>
+<script src="js/core.js?v=48d5bafe8e"></script>
+<script src="js/swish.js?v=48d5bafe8e"></script>
+<script src="js/pairoff.js?v=48d5bafe8e"></script>
+<script src="js/fizz21.js?v=48d5bafe8e"></script>
+<script src="js/streak21.js?v=48d5bafe8e"></script>
+<script src="js/cross21.js?v=48d5bafe8e"></script>
+<script src="js/rocket2-rules.js?v=48d5bafe8e"></script>
+<script src="js/relay.js?v=48d5bafe8e"></script>
+<script src="js/rocket2.js?v=48d5bafe8e"></script>
+<script src="js/leaderboard-config.js?v=48d5bafe8e"></script>
+<script src="js/leaderboard.js?v=48d5bafe8e"></script>
+<script src="js/app.js?v=48d5bafe8e"></script>
 </body>
 </html>

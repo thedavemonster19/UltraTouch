@@ -171,8 +171,6 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-fizz .champ-score { color: var(--coral); }
 .tile-fizz .champ-tag { background: var(--coral); color: #fff; }
 .split3 { grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.split4 { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.split4 .scores { font-size: 12px; }
 .tile-streak { box-shadow: 0 0 0 1px rgba(255, 79, 160, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
 .tile-streak h2 { color: #ff4fa0; }
 .tile-streak .play { background: #ff4fa0; color: #fff; box-shadow: 0 4px 0 #b02a6c; }
@@ -183,6 +181,11 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .tile-rocket .play { background: #58b4ff; color: #0a2b2f; box-shadow: 0 4px 0 #2f7bbd; }
 .tile-rocket .champ-score { color: #58b4ff; }
 .tile-rocket .champ-tag { background: #58b4ff; }
+.tile-cross { box-shadow: 0 0 0 1px rgba(200, 240, 74, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35); }
+.tile-cross h2 { color: #c8f04a; }
+.tile-cross .play { background: #c8f04a; color: #1d1233; box-shadow: 0 4px 0 #87a72a; }
+.tile-cross .champ-score { color: #c8f04a; }
+.tile-cross .champ-tag { background: #c8f04a; }
 .r2-lobby { display: flex; flex-direction: column; gap: 10px; }
 .r2-lobby input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: var(--text); width: 100%; box-sizing: border-box; }
 .r2-row { display: flex; gap: 8px; align-items: center; }
@@ -192,8 +195,6 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .r2-seats span { padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.06); }
 .r2-lobby button { font: inherit; font-weight: 800; padding: 10px 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.12); color: var(--text); }
 .r2-lobby button.hot { background: #58b4ff; color: #0a2b2f; }
-.lb-board.streak h3 { color: #ff4fa0; }
-.lb-board.fizz h3 { color: var(--coral); }
 .play:active { transform: translateY(3px); box-shadow: none; }
 
 /* ---------- in-game controls ---------- */
@@ -239,7 +240,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transform-origin: center center;
+  transform-origin: top center; /* when scaled to fit it is taller than the screen, so it starts at the top */
 }
 .sheet h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; color: var(--amber); text-align: center; }
 #sheet-body { display: flex; flex-direction: column; gap: 8px; }
@@ -272,9 +273,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 .post button { border-radius: 10px; padding: 9px 16px; border: 0; background: var(--mint); color: var(--ink); font-weight: 800; font-size: 15px; }
 .post button:disabled { opacity: 0.55; }
 .post .note { flex-basis: 100%; }
-.lb-board h3 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 400; font-size: 16px; text-align: center; }
-.lb-board.swish h3 { color: var(--amber); }
-.lb-board.pair h3 { color: var(--mint); }
+.lb-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.lb-tab { min-height: 40px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; line-height: 1.15; }
+.lb-tab[aria-selected="true"] { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+@media (max-width: 640px) and (orientation: portrait) { .lb-tabs { grid-template-columns: repeat(3, 1fr); } }
 .sheet-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .sheet-actions button {
   border-radius: 12px;
@@ -308,12 +310,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   .art { max-height: 15vh; object-fit: cover; }
   .tile svg.art { height: 15vh; }
   .install { display: none; }
-  /* five games: two across with compact tiles (no blurb, short art); the last one spans the row */
+  /* six games: two across with compact tiles (no blurb, short art) */
   .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .tile-rocket { grid-column: 1 / -1; }
   .tile p:not(.champ) { display: none; }
   .tile svg.art, .art { height: 11vh; max-height: 11vh; }
-  .tile-rocket svg.art { height: 11vh; }
   .tile-body { gap: 6px; padding: 8px 10px 10px; }
   .tile h2 { font-size: 17px; }
   .players { min-height: 0; }
