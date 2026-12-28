@@ -3,7 +3,7 @@
  * pair of players, times the rocket multiplier, times the table bet. Full houses, triples, AA and 22 double the
  * rocket; four of a kind and royal flushes quadruple it. A match is 10 games. No paid boosts.
  * Name, art and look are our own. Networking: the host's phone runs the game; friends join by room code over
- * WebRTC (PeerJS's free broker for the handshake, no database). Empty or dropped seats are computer players. */
+ * WebRTC (PeerJS's free broker for the handshake, no database), or an encrypted relay (relay.js) if that's blocked. Empty or dropped seats are computer players. */
 (function () {
   'use strict';
   const UT = window.UT;
@@ -328,6 +328,9 @@
     return id;
   }
   const SILENT_MS = 15000;
+  /* how phones find a direct route to each other (PeerJS's own relay servers no longer exist, so they're left out) */
+  const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+  const RELAY_AFTER = 5000; /* give a direct connection this long before trying the backup route */
 
   /* host side of a room: collects friends, then serves the game */
   class HostRoom {
@@ -338,38 +341,58 @@
       this.listeners = new Set();
     }
     async open() {
-      await loadPeer();
+      let failed = null;
       for (let tries = 0; tries < 4; tries++) {
-        const code = newCode();
+        this.code = newCode();
+        failed = null;
         try {
-          await new Promise((resolve, reject) => {
-            const p = new window.Peer(ROOM_PREFIX + code);
-            p.on('open', () => { this.peer = p; this.code = code; resolve(); });
-            p.on('error', (e) => { if (!this.peer) { p.destroy(); reject(e); } else this.onError && this.onError(e); });
-          });
+          await loadPeer();
+          await this.openPeer();
           break;
         } catch (e) {
-          if (!(e && e.type === 'unavailable-id') || tries === 3) throw e;
+          failed = e;
+          if (!(e && e.type === 'unavailable-id')) break;
         }
       }
-      this.peer.on('connection', (conn) => {
+      if (this.closed) { this.close(); return this.code; }
+      const greet = (conn) => {
         conn.on('data', (m) => this.fromGuest(conn, m));
         conn.on('close', () => this.dropped(conn));
         conn.on('error', () => this.dropped(conn));
-      });
-      /* Phones cut the broker connection when the host leaves the page (say, to text the code). Friends already
-       * in stay connected, but nobody new can find the room until we sign back in, so keep doing that. */
-      this.peer.on('disconnected', () => setTimeout(() => this.signIn(), 500));
+      };
+      if (UT.Relay && UT.Relay.available()) this.relay = new UT.Relay.Host(this.code, greet);
+      if (failed) {
+        /* no direct sign-up: the table can still run on the backup route alone */
+        const until = Date.now() + 8000;
+        while (this.relay && !this.relay.up && !this.closed && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+        if (!this.relay || !this.relay.up) throw failed;
+      } else {
+        this.peer.on('connection', greet);
+        /* Phones cut the broker connection when the host leaves the page (say, to text the code). Friends already
+         * in stay connected, but nobody new can find the room until we sign back in, so keep doing that. */
+        this.peer.on('disconnected', () => setTimeout(() => this.signIn(), 500));
+      }
       this.onVis = () => {
         if (document.hidden) { this.hidAt = Date.now(); return; }
-        /* the old socket can look alive after a sleep: replace it */
-        if (!this.started && this.hidAt && Date.now() - this.hidAt > 3000 && !this.peer.disconnected) this.peer.disconnect();
+        /* old sockets can look alive after a sleep: replace them */
+        const slept = this.hidAt && Date.now() - this.hidAt > 3000;
+        if (slept && this.relay) this.relay.wake();
+        if (slept && !this.started && this.peer && !this.peer.disconnected) this.peer.disconnect();
         this.signIn();
       };
       document.addEventListener('visibilitychange', this.onVis);
       this.lastTick = Date.now();
       this.beat = setInterval(() => this.tick(), 3000);
       return this.code;
+    }
+    openPeer() {
+      return new Promise((resolve, reject) => {
+        const p = new window.Peer(ROOM_PREFIX + this.code, PEER_OPTS);
+        const quit = (e) => { clearTimeout(timer); p.destroy(); reject(e); };
+        const timer = setTimeout(() => quit(new Error('no answer from the sign-up server')), 12000);
+        p.on('open', () => { clearTimeout(timer); this.peer = p; resolve(); });
+        p.on('error', (e) => { if (!this.peer) quit(e); });
+      });
     }
     signIn() {
       const p = this.peer;
@@ -382,7 +405,13 @@
       if (now - this.lastTick > 6000) this.guests.forEach((g) => { g.conn.seen = now; });
       this.lastTick = now;
       this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'ping' }));
-      if (this.started) return;
+      if (this.started) {
+        if (this.relay && !this.guests.some((g) => g.conn.relay)) { this.relay.close(); this.relay = null; }
+        return;
+      }
+      /* the backup route can lose a message, so repeat the seat list there */
+      const names = this.names();
+      this.guests.forEach((g) => g.conn.relay && g.conn.send({ t: 'lobby', names }));
       this.signIn();
       const n = this.guests.length;
       this.guests = this.guests.filter((g) => now - g.conn.seen < SILENT_MS);
@@ -392,6 +421,7 @@
       if (!m || typeof m !== 'object') return;
       conn.seen = Date.now();
       if (m.t === 'hello') {
+        if (this.guests.some((g) => g.conn === conn)) return; /* a repeat */
         const name = UT.lb ? UT.lb.clean(m.name) || 'Friend' : String(m.name || 'Friend').slice(0, 12);
         conn.who = { name, id: String(m.id || '').slice(0, 40), conn };
         this.seat(conn);
@@ -414,12 +444,15 @@
       if (!this.started) { this.guests.splice(i, 1); this.lobbyChanged(); }
       this.listeners.forEach((fn) => fn(conn, { t: 'left' }));
     }
+    names() { return [this.name].concat(this.guests.map((g) => g.name)); }
     lobbyChanged() {
-      const names = [this.name].concat(this.guests.map((g) => g.name));
+      const names = this.names();
       this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'lobby', names }));
       this.onLobby(names);
     }
     close() {
+      this.closed = true;
+      if (this.relay) this.relay.close();
       clearInterval(this.beat);
       if (this.onVis) document.removeEventListener('visibilitychange', this.onVis);
       try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
@@ -434,57 +467,87 @@
       this.onLobby = () => {};
       this.onMsg = () => {};
       this.onClosed = () => {};
+      this.onStatus = () => {};
     }
     async open() {
-      await loadPeer();
       await new Promise((resolve, reject) => {
-        const p = new window.Peer();
-        this.peer = p;
-        const fail = (msg) => { clearTimeout(this.redial); p.destroy(); reject(new Error(msg)); };
-        const timer = setTimeout(() => fail('Couldn\'t reach table ' + this.code + '. Check the code, and ask the host to keep the game open on screen. Still stuck? Switch between Wi-Fi and cellular.'), 30000);
-        let tries = 0;
-        p.on('error', (e) => {
-          /* the host may be signing back in after leaving the page: try again for a few seconds */
-          if (e && e.type === 'peer-unavailable' && ++tries < 5) { setTimeout(() => { if (!p.destroyed) dial(); }, 1500); return; }
-          clearTimeout(timer); if (!this.conn || !this.conn.open) fail(e && e.type === 'peer-unavailable' ? 'No game with code ' + this.code + '.' : 'Couldn\'t connect: ' + ((e && e.type) || 'network error'));
-        });
-        p.on('open', () => dial());
-        const dial = () => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          settled = true;
+          this.close();
+          reject(new Error('Couldn\'t reach table ' + this.code + '. Check the code, and ask the host to keep the game open on screen.'));
+        }, 30000);
+        const adopt = (conn) => {
+          if (settled || this.closed) { conn.close(); return; }
+          settled = true;
+          clearTimeout(timer);
           clearTimeout(this.redial);
-          if (p.destroyed || (this.conn && this.conn.open)) return;
-          const old = this.conn;
-          this.conn = null;
-          if (old) old.close();
-          /* a request sent while the host's phone is asleep just vanishes: ask again until one is answered */
-          this.redial = setTimeout(dial, 8000);
-          const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
+          clearTimeout(this.relayT);
           this.conn = conn;
-          conn.on('open', () => {
-            if (this.conn !== conn) { conn.close(); return; }
-            clearTimeout(timer);
-            clearTimeout(this.redial);
-            conn.send({ t: 'hello', name: this.name, id: deviceId() });
-            this.heard = Date.now();
-            this.beat = setInterval(() => this.send({ t: 'ping' }), 3000);
-            resolve();
-          });
+          if (conn.relay) { this.dropPeer(); } else if (this.relay) { this.relay.close(); this.relay = null; }
+          this.heard = Date.now();
           conn.on('data', (m) => {
             this.heard = Date.now();
-            if (m && m.t === 'ping') return;
-            if (m && m.t === 'view') this.lastView = m.v;
-            if (m && m.t === 'lobby') this.onLobby(m.names);
-            else if (m && m.t === 'full') { this.full = true; this.onMsg(m); }
+            if (!m || m.t === 'ping') return;
+            if (m.t === 'view') this.lastView = m.v;
+            if (m.t === 'lobby' || m.t === 'view') this.seated = true;
+            if (m.t === 'lobby') this.onLobby(m.names);
             else this.onMsg(m);
           });
-          conn.on('close', () => { if (this.conn === conn) this.onClosed(); });
+          conn.on('close', () => this.onClosed());
+          conn.send({ t: 'hello', name: this.name, id: deviceId() });
+          let beats = 0;
+          this.beat = setInterval(() => {
+            /* the backup route can lose a message: repeat the hello until the host has seated us */
+            if (conn.relay && !this.seated && ++beats < 5) conn.send({ t: 'hello', name: this.name, id: deviceId() });
+            else this.send({ t: 'ping' });
+          }, 3000);
+          resolve();
         };
+        const tryRelay = () => {
+          clearTimeout(this.relayT);
+          if (settled || this.closed || this.relay || !UT.Relay || !UT.Relay.available()) return;
+          this.onStatus('Direct connection blocked, trying the backup route…');
+          this.relay = new UT.Relay.Guest(this.code, adopt);
+        };
+        if (UT.Relay && UT.Relay.forced) { tryRelay(); return; }
+        this.relayT = setTimeout(tryRelay, RELAY_AFTER);
+        loadPeer().then(() => { if (!settled && !this.closed) this.direct(adopt, tryRelay); }, tryRelay);
       });
     }
+    /* phone to phone; keeps asking, because a request sent while the host's phone is asleep just vanishes */
+    direct(adopt, tryRelay) {
+      const p = new window.Peer(PEER_OPTS);
+      this.peer = p;
+      let trying = null;
+      const dial = () => {
+        clearTimeout(this.redial);
+        if (p.destroyed || this.conn) return;
+        const old = trying;
+        trying = null;
+        if (old) old.close();
+        this.redial = setTimeout(dial, 8000);
+        const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
+        if (!conn) return;
+        trying = conn;
+        conn.on('open', () => (trying === conn ? adopt(conn) : conn.close()));
+      };
+      p.on('open', dial);
+      p.on('error', (e) => {
+        if (this.conn) return;
+        /* the host may be signing back in after leaving the page: ask again shortly */
+        if (e && e.type === 'peer-unavailable') { clearTimeout(this.redial); this.redial = setTimeout(dial, 1500); } else tryRelay();
+      });
+    }
+    dropPeer() { try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ } }
     send(m) { if (this.conn && this.conn.open) this.conn.send(m); }
     close() {
+      this.closed = true;
       clearInterval(this.beat);
       clearTimeout(this.redial);
-      try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
+      clearTimeout(this.relayT);
+      if (this.relay) this.relay.close();
+      this.dropPeer();
     }
   }
 
@@ -533,8 +596,9 @@
             const now = Date.now();
             const slept = now - last > 6000;
             last = now;
-            this.engine.seats.forEach((seat) => {
+            this.engine.seats.forEach((seat, i) => {
               if (seat.kind !== 'remote' || !seat.conn) return;
+              if (seat.conn.relay) seat.conn.send({ t: 'view', v: this.engine.view(i) }); /* repeat: the backup route can lose one */
               if (slept) seat.conn.seen = now;
               else if (now - seat.conn.seen > SILENT_MS) this.fromGuest(seat.conn, { t: 'left' });
             });

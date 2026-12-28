@@ -3492,12 +3492,245 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
+/* Backup route for online tables, used only when two phones can't connect directly (some Wi-Fi and cellular
+ * networks block that). Messages go through free public MQTT brokers: no account, no database, nothing stored.
+ * Each friend's messages are encrypted end to end (ECDH P-256 + AES-GCM), so a broker sees only scrambled text.
+ * Connections look like PeerJS ones (open, send, close, on) so the game doesn't care which kind it has. */
+(function () {
+  'use strict';
+  const UT = window.UT;
+  /* the host listens on all of them; a friend uses whichever answers first */
+  const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const subtle = window.crypto && window.crypto.subtle;
+  const available = () => !!(subtle && window.WebSocket);
+  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('');
+
+  /* ---------- a very small MQTT 3.1.1 client (QoS 0) that keeps itself connected ---------- */
+  const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  function packet(type, body) {
+    const len = [];
+    let n = body.length;
+    do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+    return new Uint8Array([type, ...len, ...body]);
+  }
+  class Link {
+    constructor(url, topic, onMsg, onUp) {
+      Object.assign(this, { url, topic, onMsg, onUp: onUp || (() => {}), up: false, dead: false, wait: 1000 });
+      this.connect();
+      this.beat = setInterval(() => {
+        if (!this.ws) return;
+        if (Date.now() - this.rx > 14000) this.kick();
+        else if (this.up) this.raw(new Uint8Array([0xc0, 0]));
+      }, 5000);
+    }
+    connect() {
+      if (this.dead) return;
+      clearTimeout(this.retry);
+      this.rx = Date.now();
+      this.buf = new Uint8Array(0);
+      let ws;
+      try { ws = new WebSocket(this.url, 'mqtt'); } catch (e) { return; }
+      this.ws = ws;
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => { if (this.ws === ws) this.raw(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('ut' + rid())])); };
+      ws.onmessage = (e) => { if (this.ws === ws) this.read(new Uint8Array(e.data)); };
+      ws.onclose = () => { if (this.ws === ws) this.lost(); };
+    }
+    lost() {
+      this.ws = null;
+      this.up = false;
+      if (this.dead) return;
+      this.retry = setTimeout(() => this.connect(), this.wait);
+      this.wait = Math.min(8000, this.wait * 2);
+    }
+    /* drop the current socket and reconnect now (it may have died while the phone slept) */
+    kick() {
+      const ws = this.ws;
+      this.ws = null;
+      this.up = false;
+      if (ws) try { ws.close(); } catch (e) { /* already gone */ }
+      this.connect();
+    }
+    raw(bytes) { if (this.ws && this.ws.readyState === 1) this.ws.send(bytes); }
+    read(chunk) {
+      this.rx = Date.now();
+      const all = new Uint8Array(this.buf.length + chunk.length);
+      all.set(this.buf);
+      all.set(chunk, this.buf.length);
+      let at = 0;
+      while (all.length - at >= 2) {
+        let len = 0;
+        let mul = 1;
+        let p = at + 1;
+        let more = true;
+        while (more && p < all.length) { const d = all[p++]; len += (d & 127) * mul; mul *= 128; more = d > 127; }
+        if (more || p + len > all.length) break;
+        this.handle(all[at], all.subarray(p, p + len));
+        at = p + len;
+      }
+      this.buf = all.slice(at);
+    }
+    handle(head, body) {
+      const type = head >> 4;
+      if (type === 2) {
+        if (body[1] === 0) this.raw(packet(0x82, [0, 1, ...str(this.topic), 0]));
+        else if (this.ws) this.ws.close();
+      } else if (type === 9) { this.up = true; this.wait = 1000; this.onUp(); }
+      else if (type === 3) {
+        const n = (body[0] << 8) | body[1];
+        let m = null;
+        try { m = JSON.parse(dec.decode(body.subarray(2 + n + (head & 6 ? 2 : 0)))); } catch (e) { /* not ours */ }
+        if (m && typeof m === 'object') this.onMsg(m);
+      }
+    }
+    publish(topic, obj) { if (this.up) this.raw(packet(0x30, [...str(topic), ...enc.encode(JSON.stringify(obj))])); }
+    close() {
+      this.dead = true;
+      clearInterval(this.beat);
+      clearTimeout(this.retry);
+      this.raw(new Uint8Array([0xe0, 0]));
+      if (this.ws) this.ws.close();
+    }
+  }
+
+  /* ---------- encryption ---------- */
+  const newKeys = () => subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const pub = async (keys) => b64(await subtle.exportKey('raw', keys.publicKey));
+  async function sharedKey(keys, theirs, code) {
+    const other = await subtle.importKey('raw', unb64(theirs), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const bits = await subtle.deriveBits({ name: 'ECDH', public: other }, keys.privateKey, 256);
+    const base = await subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: enc.encode('ultratouch-r2:' + code) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function topicFor(code) {
+    const h = new Uint8Array(await subtle.digest('SHA-256', enc.encode('ultratouch-r2-room:' + code)));
+    return 'ultratouch/r2/' + Array.from(h.slice(0, 12), (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* one friend <-> host, over one broker */
+  class Conn {
+    constructor(key, me, publish) {
+      Object.assign(this, { key, me, publish, relay: true, open: true, fns: {}, sent: 0, got: 0, out: Promise.resolve(), inn: Promise.resolve() });
+    }
+    on(ev, fn) { (this.fns[ev] = this.fns[ev] || []).push(fn); }
+    emit(ev, m) { (this.fns[ev] || []).forEach((fn) => fn(m)); }
+    send(m) {
+      if (!this.open) return;
+      const text = enc.encode(JSON.stringify({ n: ++this.sent, m }));
+      this.out = this.out.then(async () => {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const c = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(this.me) }, await this.key, text);
+        this.publish({ iv: b64(iv), c: b64(c) });
+      }).catch(() => {});
+    }
+    receive(p) {
+      this.inn = this.inn.then(async () => {
+        const plain = await subtle.decrypt({ name: 'AES-GCM', iv: unb64(p.iv), additionalData: enc.encode(this.me === 'host' ? 'guest' : 'host') }, await this.key, unb64(p.c));
+        const { n, m } = JSON.parse(dec.decode(plain));
+        if (!this.open || !(n > this.got)) return; /* closed, or a repeat */
+        this.got = n;
+        if (m && m.t === 'bye') { this.open = false; this.emit('close'); } else this.emit('data', m);
+      }).catch(() => {}); /* tampered or not for us */
+    }
+    close() {
+      if (!this.open) return;
+      this.send({ t: 'bye' });
+      this.open = false;
+    }
+  }
+
+  /* host: listen on every broker and hand each friend who turns up to onConn */
+  class Host {
+    constructor(code, onConn) {
+      this.links = [];
+      this.conns = new Map();
+      this.ready = this.start(code, onConn).catch(() => {});
+    }
+    get up() { return this.links.some((l) => l.up); }
+    async start(code, onConn) {
+      const [keys, topic] = [await newKeys(), await topicFor(code)];
+      const k = await pub(keys);
+      if (this.dead) return;
+      BROKERS.forEach((url) => {
+        const link = new Link(url, topic + '/h', (m) => {
+          if (typeof m.g !== 'string' || !/^[0-9a-f]{16}$/.test(m.g)) return;
+          const id = url + m.g;
+          let conn = this.conns.get(id);
+          if (typeof m.k === 'string') {
+            if (!conn) {
+              if (this.conns.size >= 40) return;
+              conn = new Conn(sharedKey(keys, m.k, code), 'host', (p) => link.publish(topic + '/' + m.g, p));
+              conn.key.catch(() => this.conns.delete(id));
+              this.conns.set(id, conn);
+              onConn(conn);
+            }
+            link.publish(topic + '/' + m.g, { k });
+          } else if (conn && m.c) conn.receive(m);
+        });
+        this.links.push(link);
+      });
+    }
+    wake() { this.links.forEach((l) => l.kick()); }
+    close() {
+      this.dead = true;
+      this.conns.forEach((c) => c.close());
+      setTimeout(() => this.links.forEach((l) => l.close()), 200);
+    }
+  }
+
+  /* friend: call out on every broker until the host answers, then keep that one */
+  class Guest {
+    constructor(code, onConn) {
+      this.links = [];
+      this.start(code, onConn).catch(() => {});
+      this.onVis = () => { if (!document.hidden) this.links.forEach((l) => l.kick()); };
+      document.addEventListener('visibilitychange', this.onVis);
+    }
+    async start(code, onConn) {
+      const [keys, topic] = [await newKeys(), await topicFor(code)];
+      const k = await pub(keys);
+      if (this.dead) return;
+      const calls = [];
+      BROKERS.forEach((url) => {
+        const g = rid();
+        const call = () => link.publish(topic + '/h', { g, k });
+        const link = new Link(url, topic + '/' + g, (m) => {
+          if (typeof m.k === 'string' && !this.conn) {
+            calls.forEach(clearInterval);
+            this.conn = new Conn(sharedKey(keys, m.k, code), 'guest', (p) => link.publish(topic + '/h', Object.assign({ g }, p)));
+            this.links.filter((l) => l !== link).forEach((l) => l.close());
+            this.links = [link];
+            onConn(this.conn);
+          } else if (this.conn && this.links[0] === link && m.c) this.conn.receive(m);
+        }, () => { if (!this.conn) call(); });
+        calls.push(setInterval(call, 2500));
+        this.links.push(link);
+      });
+      this.calls = calls;
+    }
+    close() {
+      this.dead = true;
+      document.removeEventListener('visibilitychange', this.onVis);
+      (this.calls || []).forEach(clearInterval);
+      if (this.conn) this.conn.close();
+      setTimeout(() => this.links.forEach((l) => l.close()), 200);
+    }
+  }
+
+  UT.Relay = { BROKERS, available, Host, Guest, forced: /[?&]relay=1\b/.test(location.search) };
+})();
+</script>
+<script>
 /* Rocket Twos — Big Two with poker hands for three players, online with friends or against computer players.
  * Scoring follows the app players know (measured from their recordings): 1 point per card left, settled between every
  * pair of players, times the rocket multiplier, times the table bet. Full houses, triples, AA and 22 double the
  * rocket; four of a kind and royal flushes quadruple it. A match is 10 games. No paid boosts.
  * Name, art and look are our own. Networking: the host's phone runs the game; friends join by room code over
- * WebRTC (PeerJS's free broker for the handshake, no database). Empty or dropped seats are computer players. */
+ * WebRTC (PeerJS's free broker for the handshake, no database), or an encrypted relay (relay.js) if that's blocked. Empty or dropped seats are computer players. */
 (function () {
   'use strict';
   const UT = window.UT;
@@ -3822,6 +4055,9 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
     return id;
   }
   const SILENT_MS = 15000;
+  /* how phones find a direct route to each other (PeerJS's own relay servers no longer exist, so they're left out) */
+  const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
+  const RELAY_AFTER = 5000; /* give a direct connection this long before trying the backup route */
 
   /* host side of a room: collects friends, then serves the game */
   class HostRoom {
@@ -3832,38 +4068,58 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       this.listeners = new Set();
     }
     async open() {
-      await loadPeer();
+      let failed = null;
       for (let tries = 0; tries < 4; tries++) {
-        const code = newCode();
+        this.code = newCode();
+        failed = null;
         try {
-          await new Promise((resolve, reject) => {
-            const p = new window.Peer(ROOM_PREFIX + code);
-            p.on('open', () => { this.peer = p; this.code = code; resolve(); });
-            p.on('error', (e) => { if (!this.peer) { p.destroy(); reject(e); } else this.onError && this.onError(e); });
-          });
+          await loadPeer();
+          await this.openPeer();
           break;
         } catch (e) {
-          if (!(e && e.type === 'unavailable-id') || tries === 3) throw e;
+          failed = e;
+          if (!(e && e.type === 'unavailable-id')) break;
         }
       }
-      this.peer.on('connection', (conn) => {
+      if (this.closed) { this.close(); return this.code; }
+      const greet = (conn) => {
         conn.on('data', (m) => this.fromGuest(conn, m));
         conn.on('close', () => this.dropped(conn));
         conn.on('error', () => this.dropped(conn));
-      });
-      /* Phones cut the broker connection when the host leaves the page (say, to text the code). Friends already
-       * in stay connected, but nobody new can find the room until we sign back in, so keep doing that. */
-      this.peer.on('disconnected', () => setTimeout(() => this.signIn(), 500));
+      };
+      if (UT.Relay && UT.Relay.available()) this.relay = new UT.Relay.Host(this.code, greet);
+      if (failed) {
+        /* no direct sign-up: the table can still run on the backup route alone */
+        const until = Date.now() + 8000;
+        while (this.relay && !this.relay.up && !this.closed && Date.now() < until) await new Promise((r) => setTimeout(r, 200));
+        if (!this.relay || !this.relay.up) throw failed;
+      } else {
+        this.peer.on('connection', greet);
+        /* Phones cut the broker connection when the host leaves the page (say, to text the code). Friends already
+         * in stay connected, but nobody new can find the room until we sign back in, so keep doing that. */
+        this.peer.on('disconnected', () => setTimeout(() => this.signIn(), 500));
+      }
       this.onVis = () => {
         if (document.hidden) { this.hidAt = Date.now(); return; }
-        /* the old socket can look alive after a sleep: replace it */
-        if (!this.started && this.hidAt && Date.now() - this.hidAt > 3000 && !this.peer.disconnected) this.peer.disconnect();
+        /* old sockets can look alive after a sleep: replace them */
+        const slept = this.hidAt && Date.now() - this.hidAt > 3000;
+        if (slept && this.relay) this.relay.wake();
+        if (slept && !this.started && this.peer && !this.peer.disconnected) this.peer.disconnect();
         this.signIn();
       };
       document.addEventListener('visibilitychange', this.onVis);
       this.lastTick = Date.now();
       this.beat = setInterval(() => this.tick(), 3000);
       return this.code;
+    }
+    openPeer() {
+      return new Promise((resolve, reject) => {
+        const p = new window.Peer(ROOM_PREFIX + this.code, PEER_OPTS);
+        const quit = (e) => { clearTimeout(timer); p.destroy(); reject(e); };
+        const timer = setTimeout(() => quit(new Error('no answer from the sign-up server')), 12000);
+        p.on('open', () => { clearTimeout(timer); this.peer = p; resolve(); });
+        p.on('error', (e) => { if (!this.peer) quit(e); });
+      });
     }
     signIn() {
       const p = this.peer;
@@ -3876,7 +4132,13 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       if (now - this.lastTick > 6000) this.guests.forEach((g) => { g.conn.seen = now; });
       this.lastTick = now;
       this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'ping' }));
-      if (this.started) return;
+      if (this.started) {
+        if (this.relay && !this.guests.some((g) => g.conn.relay)) { this.relay.close(); this.relay = null; }
+        return;
+      }
+      /* the backup route can lose a message, so repeat the seat list there */
+      const names = this.names();
+      this.guests.forEach((g) => g.conn.relay && g.conn.send({ t: 'lobby', names }));
       this.signIn();
       const n = this.guests.length;
       this.guests = this.guests.filter((g) => now - g.conn.seen < SILENT_MS);
@@ -3886,6 +4148,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       if (!m || typeof m !== 'object') return;
       conn.seen = Date.now();
       if (m.t === 'hello') {
+        if (this.guests.some((g) => g.conn === conn)) return; /* a repeat */
         const name = UT.lb ? UT.lb.clean(m.name) || 'Friend' : String(m.name || 'Friend').slice(0, 12);
         conn.who = { name, id: String(m.id || '').slice(0, 40), conn };
         this.seat(conn);
@@ -3908,12 +4171,15 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       if (!this.started) { this.guests.splice(i, 1); this.lobbyChanged(); }
       this.listeners.forEach((fn) => fn(conn, { t: 'left' }));
     }
+    names() { return [this.name].concat(this.guests.map((g) => g.name)); }
     lobbyChanged() {
-      const names = [this.name].concat(this.guests.map((g) => g.name));
+      const names = this.names();
       this.guests.forEach((g) => g.conn.open && g.conn.send({ t: 'lobby', names }));
       this.onLobby(names);
     }
     close() {
+      this.closed = true;
+      if (this.relay) this.relay.close();
       clearInterval(this.beat);
       if (this.onVis) document.removeEventListener('visibilitychange', this.onVis);
       try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
@@ -3928,57 +4194,87 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
       this.onLobby = () => {};
       this.onMsg = () => {};
       this.onClosed = () => {};
+      this.onStatus = () => {};
     }
     async open() {
-      await loadPeer();
       await new Promise((resolve, reject) => {
-        const p = new window.Peer();
-        this.peer = p;
-        const fail = (msg) => { clearTimeout(this.redial); p.destroy(); reject(new Error(msg)); };
-        const timer = setTimeout(() => fail('Couldn\'t reach table ' + this.code + '. Check the code, and ask the host to keep the game open on screen. Still stuck? Switch between Wi-Fi and cellular.'), 30000);
-        let tries = 0;
-        p.on('error', (e) => {
-          /* the host may be signing back in after leaving the page: try again for a few seconds */
-          if (e && e.type === 'peer-unavailable' && ++tries < 5) { setTimeout(() => { if (!p.destroyed) dial(); }, 1500); return; }
-          clearTimeout(timer); if (!this.conn || !this.conn.open) fail(e && e.type === 'peer-unavailable' ? 'No game with code ' + this.code + '.' : 'Couldn\'t connect: ' + ((e && e.type) || 'network error'));
-        });
-        p.on('open', () => dial());
-        const dial = () => {
+        let settled = false;
+        const timer = setTimeout(() => {
+          settled = true;
+          this.close();
+          reject(new Error('Couldn\'t reach table ' + this.code + '. Check the code, and ask the host to keep the game open on screen.'));
+        }, 30000);
+        const adopt = (conn) => {
+          if (settled || this.closed) { conn.close(); return; }
+          settled = true;
+          clearTimeout(timer);
           clearTimeout(this.redial);
-          if (p.destroyed || (this.conn && this.conn.open)) return;
-          const old = this.conn;
-          this.conn = null;
-          if (old) old.close();
-          /* a request sent while the host's phone is asleep just vanishes: ask again until one is answered */
-          this.redial = setTimeout(dial, 8000);
-          const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
+          clearTimeout(this.relayT);
           this.conn = conn;
-          conn.on('open', () => {
-            if (this.conn !== conn) { conn.close(); return; }
-            clearTimeout(timer);
-            clearTimeout(this.redial);
-            conn.send({ t: 'hello', name: this.name, id: deviceId() });
-            this.heard = Date.now();
-            this.beat = setInterval(() => this.send({ t: 'ping' }), 3000);
-            resolve();
-          });
+          if (conn.relay) { this.dropPeer(); } else if (this.relay) { this.relay.close(); this.relay = null; }
+          this.heard = Date.now();
           conn.on('data', (m) => {
             this.heard = Date.now();
-            if (m && m.t === 'ping') return;
-            if (m && m.t === 'view') this.lastView = m.v;
-            if (m && m.t === 'lobby') this.onLobby(m.names);
-            else if (m && m.t === 'full') { this.full = true; this.onMsg(m); }
+            if (!m || m.t === 'ping') return;
+            if (m.t === 'view') this.lastView = m.v;
+            if (m.t === 'lobby' || m.t === 'view') this.seated = true;
+            if (m.t === 'lobby') this.onLobby(m.names);
             else this.onMsg(m);
           });
-          conn.on('close', () => { if (this.conn === conn) this.onClosed(); });
+          conn.on('close', () => this.onClosed());
+          conn.send({ t: 'hello', name: this.name, id: deviceId() });
+          let beats = 0;
+          this.beat = setInterval(() => {
+            /* the backup route can lose a message: repeat the hello until the host has seated us */
+            if (conn.relay && !this.seated && ++beats < 5) conn.send({ t: 'hello', name: this.name, id: deviceId() });
+            else this.send({ t: 'ping' });
+          }, 3000);
+          resolve();
         };
+        const tryRelay = () => {
+          clearTimeout(this.relayT);
+          if (settled || this.closed || this.relay || !UT.Relay || !UT.Relay.available()) return;
+          this.onStatus('Direct connection blocked, trying the backup route…');
+          this.relay = new UT.Relay.Guest(this.code, adopt);
+        };
+        if (UT.Relay && UT.Relay.forced) { tryRelay(); return; }
+        this.relayT = setTimeout(tryRelay, RELAY_AFTER);
+        loadPeer().then(() => { if (!settled && !this.closed) this.direct(adopt, tryRelay); }, tryRelay);
       });
     }
+    /* phone to phone; keeps asking, because a request sent while the host's phone is asleep just vanishes */
+    direct(adopt, tryRelay) {
+      const p = new window.Peer(PEER_OPTS);
+      this.peer = p;
+      let trying = null;
+      const dial = () => {
+        clearTimeout(this.redial);
+        if (p.destroyed || this.conn) return;
+        const old = trying;
+        trying = null;
+        if (old) old.close();
+        this.redial = setTimeout(dial, 8000);
+        const conn = p.connect(ROOM_PREFIX + this.code, { reliable: true });
+        if (!conn) return;
+        trying = conn;
+        conn.on('open', () => (trying === conn ? adopt(conn) : conn.close()));
+      };
+      p.on('open', dial);
+      p.on('error', (e) => {
+        if (this.conn) return;
+        /* the host may be signing back in after leaving the page: ask again shortly */
+        if (e && e.type === 'peer-unavailable') { clearTimeout(this.redial); this.redial = setTimeout(dial, 1500); } else tryRelay();
+      });
+    }
+    dropPeer() { try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ } }
     send(m) { if (this.conn && this.conn.open) this.conn.send(m); }
     close() {
+      this.closed = true;
       clearInterval(this.beat);
       clearTimeout(this.redial);
-      try { this.peer && this.peer.destroy(); } catch (e) { /* already closed */ }
+      clearTimeout(this.relayT);
+      if (this.relay) this.relay.close();
+      this.dropPeer();
     }
   }
 
@@ -4027,8 +4323,9 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
             const now = Date.now();
             const slept = now - last > 6000;
             last = now;
-            this.engine.seats.forEach((seat) => {
+            this.engine.seats.forEach((seat, i) => {
               if (seat.kind !== 'remote' || !seat.conn) return;
+              if (seat.conn.relay) seat.conn.send({ t: 'view', v: this.engine.view(i) }); /* repeat: the backup route can lose one */
               if (slept) seat.conn.seen = now;
               else if (now - seat.conn.seen > SILENT_MS) this.fromGuest(seat.conn, { t: 'left' });
             });
@@ -5052,6 +5349,7 @@ window.UT_LEADERBOARD = {
       status.textContent = 'Joining ' + code + '…';
       const room = new UT.Rocket2.GuestRoom(name, code);
       lobbyRoom = room;
+      room.onStatus = (t) => { if (lobbyRoom === room) status.textContent = t; };
       try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = e.message; } return; }
       if (lobbyRoom !== room) return;
       guestWaiting(room);
@@ -5079,7 +5377,7 @@ window.UT_LEADERBOARD = {
       const el = $('#r2-seats');
       if (el) { el.innerHTML = seatsHtml(names); fitSheet(); }
       const w = $('#r2-wait');
-      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…';
+      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…' + (room.conn && room.conn.relay ? ' (connected by the backup route)' : '');
     };
     room.onMsg = (m) => {
       if (m.t === 'full') rocketLobby('That table is full or already playing.');

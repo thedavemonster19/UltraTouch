@@ -440,6 +440,7 @@
       status.textContent = 'Joining ' + code + '…';
       const room = new UT.Rocket2.GuestRoom(name, code);
       lobbyRoom = room;
+      room.onStatus = (t) => { if (lobbyRoom === room) status.textContent = t; };
       try { await room.open(); } catch (e) { if (lobbyRoom === room) { dropLobby(); status.textContent = e.message; } return; }
       if (lobbyRoom !== room) return;
       guestWaiting(room);
@@ -467,7 +468,7 @@
       const el = $('#r2-seats');
       if (el) { el.innerHTML = seatsHtml(names); fitSheet(); }
       const w = $('#r2-wait');
-      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…';
+      if (w) w.textContent = 'You\'re in. Waiting for ' + names[0] + ' to start the game…' + (room.conn && room.conn.relay ? ' (connected by the backup route)' : '');
     };
     room.onMsg = (m) => {
       if (m.t === 'full') rocketLobby('That table is full or already playing.');
